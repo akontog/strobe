@@ -33,15 +33,14 @@ def animation():
 
 def Main():
    
-    print("1")
     # connect to server on local computer
     s.connect((host, port))
-    print("2")
+
     data = s.recv(1024)
-    print("3")
+
     my_id = struct.unpack('!i', data)
     print("MYID: ", my_id[0])
-    print("4")
+
   #  canvas = Canvas(root, width=100, height=100)
    # canvas.bind("<Key>", key)
    # canvas.bind("<Button-1>", callback)

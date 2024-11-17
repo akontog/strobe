@@ -57,23 +57,17 @@ def Main():
     try:
           while True:
             # establish connection with client
-            print("-1")
             con, addr = s.accept()
-            print("0")
             # lock acquired by client
             
-            print_lock.acquire()
-            try:
+            with print_lock:
                 print('Connected to :', addr[0], ':', addr[1])
-            finally:
-                print_lock.release()
-            print("1")
+          
             # Start a new thread and return its identifier
             start_new_thread(threaded, (con,  client_id))
-            print("2")
+ 
             # Increase cliend id
             client_id = client_id + 1
-            print("3")
     except KeyboardInterrupt: 
         s.close()
     s.close()
