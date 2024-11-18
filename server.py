@@ -14,25 +14,21 @@ def threaded(c, client):
     # Send client id to certain client.
     # TODO: add client to list
     c.sendall(struct.pack('!i', client))
-    while True:
+    try: 
+      while True:
 
         # data received from client
-        data = c.recv(1024)
-        if not data:
-            print('Bye')
-            
-            # lock released on exit
-            print_lock.release()
-            break
-
-        # reverse the given string from client
-        data = data[::-1]
-
-        # send back reversed string to client
-        c.send(data)
+        data = c.recv(8)
+        if (len(data) == 8):
+            x, y = struct.unpack('!ii', data) 
+            x = (x + 10) % 100 
+            y = (y + 10) % 100
+            print(x,y)
+            c.sendall(struct.pack('!ii', x,  y))
 
     # connection closed
-    c.close()
+    finally:
+      c.close()
 
 
 def Main():
@@ -53,7 +49,7 @@ def Main():
     s.listen(5)
     print("socket is listening")
 
-    # a forever loop until client wants to exit
+    # a forever loop 
     try:
           while True:
             # establish connection with client
