@@ -1,0 +1,17 @@
+{
+  "name": "shared-canvas",
+  "version": "1.0.0",
+  "description": "A shared canvas project using HTML5 and WebSockets.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "author": "A.P.",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.1",
+    "websocket": "^1.0.35",
+    "ws": "^8.18.0"
+  },
+  "keywords": []
+}
