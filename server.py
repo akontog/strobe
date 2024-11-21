@@ -8,12 +8,19 @@ import threading
 
 print_lock = threading.Lock()
 
+client_table = {}
 
 # thread function
 def threaded(c, client):
     # Send client id to certain client.
-    # TODO: add client to list
     c.sendall(struct.pack('!i', client))
+    
+    # Get initial position of client
+    x, y = struct.unpack('!ii', data)
+
+    # Add client position to table (thread unsafe...)
+    client_table[client] = (x,y,c)    
+
     try: 
       while True:
 
@@ -21,10 +28,11 @@ def threaded(c, client):
         data = c.recv(8)
         if (len(data) == 8):
             x, y = struct.unpack('!ii', data) 
-            x = (x + 10) % 100 
-            y = (y + 10) % 100
-            print(x,y)
-            c.sendall(struct.pack('!ii', x,  y))
+            client_table[client] = (x,y,c)
+
+            # For all clients, send updated position
+            for cli in client_table:
+                cli[2].sendall(struct.pack('!iii', x,  y, cli))
 
     # connection closed
     finally:

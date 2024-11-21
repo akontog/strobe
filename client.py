@@ -19,8 +19,11 @@ port = 12345
 soc = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
 
 
-
+pos=(50,50)
  
+clients = {}
+my_id = -1 # No client id assigned yet
+
 root = Tk()
 
 def key(event):
@@ -36,10 +39,14 @@ def callback(event):
 
 def receive_thread(queue):
     """Worker thread that performs some I/O or computation."""
+    
+    # Send initial position
+    soc.sendall(struct.pack('!ii',pos[0], pos[1])) 
     while True:
-        data = soc.recv(8)
+        # Get id
+        data = soc.recv(12)
         queue.put(data)
-        print("received!")
+
  
 
 def update_gui(queue, canvas):
@@ -47,7 +54,7 @@ def update_gui(queue, canvas):
     try:
         while not queue.empty():
             xy_data = queue.get_nowait()  # Non-blocking get
-            x,y = struct.unpack('!ii',xy_data)
+            x, y, client = struct.unpack('!iii',xy_data)
             canvas.delete("all")
             canvas.create_oval(x,y, x+3, y+3, fill="red")
     except Exception as e:
