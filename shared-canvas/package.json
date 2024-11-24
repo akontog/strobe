@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js"
   },
-  "author": "A.P.",
+  "author": "Andreas Papasalouros",
   "license": "ISC",
   "dependencies": {
     "express": "^4.21.1",
