@@ -4,7 +4,6 @@ const c_name = document.getElementById("client_name")
 const ctx = canvas.getContext("2d");
 var soc;
 
-
 let isDrawing = false;
 
 function getName(event) {
@@ -33,10 +32,6 @@ function getName(event) {
 
 }
 
-
-
-
-
 document.getElementById('name_button').addEventListener('mouseup', getName);
 
 canvas.addEventListener("mousedown", (e) => {
@@ -61,7 +56,6 @@ canvas.addEventListener("mouseup", () => {
 
 function draw_client(client_info) {
 
-    //client_info.forEach(c => { 
     for (var nam in client_info) {
         pos = client_info[nam]
         console.log(pos)
