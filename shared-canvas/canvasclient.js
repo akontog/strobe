@@ -62,7 +62,8 @@ function draw_client(client_info) {
         ctx.beginPath();
         ctx.arc(pos.x - 5, pos.y - 5, 10, 0, Math.PI * 2, false);
         ctx.fill();
-        ctx.fillText(nam, pos.x - 5, pos.y + 30);
+        let text_width = ctx.measureText(nam).width
+        ctx.fillText(nam, pos.x - 5 - text_width/2, pos.y + 25);
     };
 };
 
