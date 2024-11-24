@@ -1,9 +1,43 @@
 
 const canvas = document.getElementById("sharedCanvas");
+const c_name = document.getElementById("client_name")
 const ctx = canvas.getContext("2d");
-const socket = new WebSocket("ws://localhost:1443");
+var soc;
+
 
 let isDrawing = false;
+
+function getName(event) {
+    client_name = c_name.value;
+    console.log(client_name);
+    // webSocket.send(inputMessage.value)
+    // inputMessage.value = ""
+    soc = new WebSocket("ws://localhost:1443"); // connect later...
+  
+    soc.onopen = (sock) => {
+        client_info = new Client(client_name, { x: 100, y: 100 })
+        init_command = new Command(CommandID.SEND_CLIENT_INFO, client_info)
+        soc.send(JSON.stringify(init_command))
+
+        console.log("Connected...");
+    };
+
+    soc.onmessage = (message) => {
+        const client_dict = JSON.parse(message.data);
+
+        draw_client(client_dict);
+    };
+
+    console.log("Connecting to server...");
+    // event.preventDefault();
+
+}
+
+
+
+
+
+document.getElementById('name_button').addEventListener('mouseup', getName);
 
 canvas.addEventListener("mousedown", (e) => {
     isDrawing = true;
@@ -24,29 +58,17 @@ canvas.addEventListener("mouseup", () => {
     // socket.send(JSON.stringify({ type: "end" }));
 });
 
-socket.onopen = (sock)=>{
-    client_info = new Client("name", {x:100,y:100})
-    init_command = new Command(CommandID.SEND_CLIENT_INFO, client_info)
-    socket.send(JSON.stringify(init_command))
-    
-    console.log("Connected...");
-};
 
-socket.onmessage = (message) => {
-    const client_dict = JSON.parse(message.data);
-    
-    draw_client(client_dict);
-};
+function draw_client(client_info) {
 
-function draw_client(client_info){
-    
     //client_info.forEach(c => { 
-        for (var nam in client_info){
+    for (var nam in client_info) {
         pos = client_info[nam]
         console.log(pos)
         ctx.beginPath();
-        ctx.arc(pos.x-5,pos.y-5, 10, 0, Math.PI * 2, false);
+        ctx.arc(pos.x - 5, pos.y - 5, 10, 0, Math.PI * 2, false);
         ctx.fill();
-        ctx.fillText(nam, pos.x-5, pos.y+30);
+        ctx.fillText(nam, pos.x - 5, pos.y + 30);
     };
 };
+
