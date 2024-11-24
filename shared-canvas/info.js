@@ -1,24 +1,28 @@
-export const  CommandID = {
+const CommandID = {
   SEND_CLIENT_INFO: 1,
   UPDATE_CLIENT_POSITION: 2
 };
 
-// Usage
-//const selectedCommand = CommandID.SEND_CLIENT_INFO;
-//console.log(selectedCommand); // Output: 1
+class Client {
+  constructor(name, position) {
+    this.name = name;
+    this.position = position;
+  }
+}
 
+class Command {
+  constructor(id, operant) {
+    this.id = id;
+    this.operant = operant;
+  }
+}
 
-
-export class Client {
-    constructor(name, position) {
-      this.name = name;
-      this.position = position;
-    }
- }
-
- export class Command {
-    constructor(id, operants){
-      this.command_id = id;
-      this.opperants = operants;
-    }
- }
+if (typeof window !== 'undefined') {
+  window.CommandID = CommandID;
+  window.Client = Client;
+  window.Command = Command;
+} else if (typeof global !== 'undefined') {
+  global.CommandID = CommandID;
+  global.Client = Client;
+  global.Command = Command;
+}
