@@ -9,31 +9,37 @@ const { WebSocketServer } = require('ws')
 const sockserver = new WebSocketServer({ port: 1443 })
 
 var client_dict = {} // name-data pair. The key is the name ...
-var ip_dict={}
+var ip_dict = {}
 
 sockserver.on('connection', ws => {
-  
+
   console.log('New client connected!')
 
   ws.on('close', () => {
-
-
-  console.log('Client has disconnected!')
+    let ip = ws._socket.remoteAddress;
+    let name_to_delete = ip_dict[`${ip}`]
+    delete ip_dict[`${ip}`]
+    delete client_dict[name_to_delete]
+    update_clients()
   });
 
   ws.on('message', message => {
     handle_command(message, ws)
-    sockserver.clients.forEach(client => {
-      console.log(`distributing positions`)
-
-      str = JSON.stringify(client_dict)
-      client.send(str)
-    })
+    update_clients()
   })
   ws.onerror = function () {
     console.log('websocket error')
   }
 })
+
+function update_clients(){
+  sockserver.clients.forEach(client => {
+    console.log(`distributing positions`)
+
+    str = JSON.stringify(client_dict)
+    client.send(str)
+  })
+}
 
 function handle_command(message, ws) {
 
@@ -44,11 +50,11 @@ function handle_command(message, ws) {
   client_name = operant.name
   client_pos = operant.position
 
-  
+
 
   switch (id) {
     case CommandID.SEND_CLIENT_INFO:
-      client_ip=ws._socket.remoteAddress;
+      let client_ip = ws._socket.remoteAddress;
       ip_dict[`${client_ip}`] = client_name
       console.log(ip_dict)
       client_dict[client_name] = client_pos

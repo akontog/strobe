@@ -48,7 +48,6 @@ canvas.addEventListener("mousedown", (e) => {
 
     isDrawing = true;
     if (inside(e.offsetX, e.offsetY)) {
-        console.log("DRAG")
         drag = true;
     }
 
