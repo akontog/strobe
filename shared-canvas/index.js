@@ -40,7 +40,7 @@ sockserver.on('connection', ws => {
 function handle_command(message, ws) {
   
   command = JSON.parse(message)
-  console.log(command)
+   console.log(command)
   let id = command.id
   operant = command.operant
   client_name = operant.name
@@ -59,5 +59,5 @@ function handle_command(message, ws) {
       break;
 
   }
- 
+  // console.log(client_dict)
 }
