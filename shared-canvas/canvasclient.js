@@ -7,8 +7,7 @@ var soc;
 var pos = { x: 200, y: 200 };
 var drag = false;
 var connected = false;
-
-let isDrawing = false;
+var client_name;
 
 function getName(event) {
     client_name = c_name.value;
@@ -46,7 +45,6 @@ function inside(x, y) {
 
 canvas.addEventListener("mousedown", (e) => {
 
-    isDrawing = true;
     if (inside(e.offsetX, e.offsetY)) {
         drag = true;
     }
@@ -55,7 +53,6 @@ canvas.addEventListener("mousedown", (e) => {
 });
 
 canvas.addEventListener("mousemove", (e) => {
-    if (!isDrawing) return;
     if (drag) {
         pos.x = e.offsetX;
         pos.y = e.offsetY;
@@ -66,14 +63,11 @@ canvas.addEventListener("mousemove", (e) => {
             soc.send(JSON.stringify(pos_command))
         }
     }
-    //send socket...
-    // socket.send(JSON.stringify({ type: "draw", x: e.offsetX, y: e.offsetY }));
+ 
 });
 
 canvas.addEventListener("mouseup", () => {
-    isDrawing = false;
     drag = false;
-    // socket.send(JSON.stringify({ type: "end" }));
 });
 
 function draw_client(client_info) {
@@ -81,12 +75,18 @@ function draw_client(client_info) {
     for (var nam in client_info) {
         let ppos = client_info[nam]
         // console.log(pos)
+        let oldStyle = ctx.fillStyle;
+        
+        if (nam === client_name){
+                ctx.fillStyle = "blue";
+        }
         ctx.beginPath();
         ctx.arc(ppos.x - 5, ppos.y - 5, 10, 0, Math.PI * 2, false);
         ctx.fill();
         ctx.font = "20px Arial";
         let text_width = ctx.measureText(nam).width
         ctx.fillText(nam, ppos.x - 5 - text_width / 2, ppos.y + 25);
+        ctx.fillStyle=oldStyle;
     };
 };
 
