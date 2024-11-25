@@ -9,18 +9,16 @@ const { WebSocketServer } = require('ws')
 const sockserver = new WebSocketServer({ port: 1443 })
 
 var client_dict = {} // name-data pair. The key is the name ...
-var socket_dict = {} // socket-name pairs. The key is the socket.
+var ip_dict={}
 
 sockserver.on('connection', ws => {
-  //client_info = new Client("name", {x:10,y:10})
-  // ws.send(client_info)
-
+  
   console.log('New client connected!')
 
-  //ws.send('connection established')
   ws.on('close', () => {
-    delete socket_dict[ws]
-    console.log('Client has disconnected!')
+
+
+  console.log('Client has disconnected!')
   });
 
   ws.on('message', message => {
@@ -38,18 +36,21 @@ sockserver.on('connection', ws => {
 })
 
 function handle_command(message, ws) {
-  
+
   command = JSON.parse(message)
-   console.log(command)
+  console.log(command)
   let id = command.id
   operant = command.operant
   client_name = operant.name
   client_pos = operant.position
+
   
-  socket_dict[ws] = client_name
-  
+
   switch (id) {
     case CommandID.SEND_CLIENT_INFO:
+      client_ip=ws._socket.remoteAddress;
+      ip_dict[`${client_ip}`] = client_name
+      console.log(ip_dict)
       client_dict[client_name] = client_pos
       break;
 
