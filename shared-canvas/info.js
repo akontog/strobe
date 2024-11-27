@@ -17,11 +17,11 @@ class Command {
   }
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined') { // Browser
   window.CommandID = CommandID;
   window.Client = Client;
   window.Command = Command;
-} else if (typeof global !== 'undefined') {
+} else if (typeof global !== 'undefined') { // Node.JS
   global.CommandID = CommandID;
   global.Client = Client;
   global.Command = Command;

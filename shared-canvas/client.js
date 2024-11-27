@@ -32,24 +32,20 @@ function getName(event) {
 
     console.log("Connecting to server...");
     // event.preventDefault(); //??
-
 }
 
 document.getElementById('name_button').addEventListener('mouseup', getName);
 
 function inside(x, y) {
-    if (x >= pos.x-10 && x <= pos.x + 10 && y >= pos.y -10 && y < pos.y + 10)
+    if (x >= pos.x - 10 && x <= pos.x + 10 && y >= pos.y - 10 && y < pos.y + 10)
         return true;
     return false;
 }
 
 canvas.addEventListener("mousedown", (e) => {
-
     if (inside(e.offsetX, e.offsetY)) {
         drag = true;
     }
-
-    // socket.send(JSON.stringify({ type: "begin", x: e.offsetX, y: e.offsetY }));
 });
 
 canvas.addEventListener("mousemove", (e) => {
@@ -63,7 +59,6 @@ canvas.addEventListener("mousemove", (e) => {
             soc.send(JSON.stringify(pos_command))
         }
     }
- 
 });
 
 canvas.addEventListener("mouseup", () => {
@@ -76,9 +71,8 @@ function draw_client(client_info) {
         let ppos = client_info[nam]
         // console.log(pos)
         let oldStyle = ctx.fillStyle;
-        
-        if (nam === client_name){
-                ctx.fillStyle = "blue";
+        if (nam === client_name) {
+            ctx.fillStyle = "blue";
         }
         ctx.beginPath();
         ctx.arc(ppos.x - 5, ppos.y - 5, 10, 0, Math.PI * 2, false);
@@ -86,7 +80,7 @@ function draw_client(client_info) {
         ctx.font = "20px Arial";
         let text_width = ctx.measureText(nam).width
         ctx.fillText(nam, ppos.x - 5 - text_width / 2, ppos.y + 25);
-        ctx.fillStyle=oldStyle;
+        ctx.fillStyle = oldStyle;
     };
 };
 
