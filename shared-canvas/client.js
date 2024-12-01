@@ -2,18 +2,20 @@
 const canvas = document.getElementById("sharedCanvas");
 const c_name = document.getElementById("client_name")
 const ctx = canvas.getContext("2d");
-var soc;
+var soc; // connect later...
 
 var pos = { x: 200, y: 200 };
 var drag = false;
 var connected = false;
 var client_name;
 
+const width = 20
+
 function getName(event) {
     client_name = c_name.value;
     console.log(client_name);
 
-    soc = new WebSocket("ws://77.49.164.69:1443"); // connect later...
+    soc = new WebSocket("ws://77.49.164.69:1443"); 
 
     soc.onopen = (sock) => {
         client_info = new Client(client_name, { x: pos.x, y: pos.y })
@@ -37,7 +39,7 @@ function getName(event) {
 document.getElementById('name_button').addEventListener('mouseup', getName);
 
 function inside(x, y) {
-    if (x >= pos.x - 10 && x <= pos.x + 10 && y >= pos.y - 10 && y < pos.y + 10)
+    if (x >= pos.x - width && x <= pos.x + width && y >= pos.y - width && y < pos.y + width)
         return true;
     return false;
 }
