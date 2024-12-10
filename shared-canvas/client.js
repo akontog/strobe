@@ -16,7 +16,7 @@ function getName(event) {
     console.log(client_name);
 
     //soc = new WebSocket("ws://77.49.164.69:1443"); 
-    soc = new WebSocket("ws://localhost:1443");
+    soc = new WebSocket("ws://localhost:8765");
     soc.onopen = (sock) => {
         client_info = new Client(client_name, { x: pos.x, y: pos.y })
         init_command = new Command(CommandID.SEND_CLIENT_INFO, client_info)
