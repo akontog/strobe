@@ -14,13 +14,12 @@ async def handle_client(websocket):
     try:
      
         while True:
-            # Receive a message from the client
+            
             message = await websocket.recv()
  
             msg = json.loads(message)
             handle_command(message,websocket)
- 
-            # Broadcast the message to all connected clients
+           
             await update_clients()
 
             # Send a closing message
