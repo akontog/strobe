@@ -4,34 +4,66 @@ import json
 
 # Store connected clients
 connected_clients = set()
+ips_names = {}
+client_dict = {}
 
-async def handle_client(websocket, path):
+async def handle_client(websocket):
     print("Client connected")
     connected_clients.add(websocket)
-
+     
     try:
-        # Send a message to the client
-        await websocket.send("Hello, client!")
-        print("Message sent to client")
+     
+        while True:
+            # Receive a message from the client
+            message = await websocket.recv()
+ 
+            msg = json.loads(message)
+            handle_command(message,websocket)
+ 
+            # Broadcast the message to all connected clients
+            await update_clients()
 
-        # Receive a message from the client
-        message = await websocket.recv()
-        print(f"Message received from client: {message}")
-
-        # Broadcast the message to all connected clients
-        await broadcast_message(f"Broadcast: {message}")
-
-        # Send a closing message
-        await websocket.send("Goodbye, client!")
+            # Send a closing message
     except websockets.exceptions.ConnectionClosed as e:
         print(f"Connection closed: {e}")
-    finally:
-        connected_clients.remove(websocket)
-        print("Closing connection")
+        await handle_closing_client(websocket)
 
-async def broadcast_message(message):
-    if connected_clients:
-        await asyncio.wait([client.send(message) for client in connected_clients])
+async def handle_closing_client(websocket):
+    socket_str = socket_to_str(websocket)
+    client_name = ips_names[socket_str]
+    del client_dict[client_name]
+    del ips_names[socket_str] 
+    connected_clients.remove(websocket)
+    await update_clients()
+#    finally:
+#        print("Closing connection")
+
+async def update_clients():
+    client_data =  json.dumps(client_dict)
+    for client in connected_clients:
+        await client.send(client_data)
+
+def handle_command(command, ws):
+    command = json.loads(command)
+   
+    id = command['id']
+    operant = command['operant']
+    client_name = operant['name']
+    client_pos = operant['position']
+
+    match id:
+        case 1: # Init
+            client_ip_str = socket_to_str(ws)
+            ips_names[client_ip_str] = client_name
+            client_dict[client_name] = client_pos
+ 
+        case 2: # Move
+            client_dict[client_name] = client_pos
+
+def socket_to_str(ws) :
+    client_ip_port = ws.remote_address
+    client_ip_str = client_ip_port[0] + ":" + str(client_ip_port[1])
+    return client_ip_str
 
 # Start the server
 async def main():
