@@ -1,1 +1,4 @@
-Collaborative and embodied learning platform.
+# Collaborative and embodied learning platform.
+
+# Installation
+## Software requirements

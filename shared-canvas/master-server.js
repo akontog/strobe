@@ -1,6 +1,5 @@
 require('./info.js');
 
-
 const express = require('express');
 const {spawn} = require('child_process');
 

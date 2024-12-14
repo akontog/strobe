@@ -1,6 +1,7 @@
 import asyncio
 import websockets
 import json
+import logging
 
 # Store connected clients
 connected_clients = set()
@@ -24,7 +25,7 @@ async def handle_client(websocket):
 
             # Send a closing message
     except websockets.exceptions.ConnectionClosed as e:
-        print(f"Connection closed: {e}")
+        logging.info(f"Connection closed: {e}")
         await handle_closing_client(websocket)
 
 async def handle_closing_client(websocket):
@@ -67,8 +68,9 @@ def socket_to_str(ws) :
 # Start the server
 async def main():
     async with websockets.serve(handle_client, "localhost", 8765):
-        print("WebSocket server started on ws://localhost:8765")
+        logging.info("WebSocket server started on ws://localhost:8765")
         await asyncio.Future()  # Run forever
 
 if __name__ == "__main__":
+    print("Starting collaboration server")
     asyncio.run(main())
