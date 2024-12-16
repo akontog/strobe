@@ -1,8 +1,9 @@
 import asyncio
 import websockets
 import json
+from threading import Thread
 import logging
-import tracking.tracking
+import tracking.tracking as tr
 
 # Store connected clients
 connected_clients = set()
@@ -67,11 +68,22 @@ def socket_to_str(ws) :
     return client_ip_str
 
 # Start the server
-async def main():
+async def wait_clients():
     async with websockets.serve(handle_client, "localhost", 8765):
         logging.info("WebSocket server started on ws://localhost:8765")
         await asyncio.Future()  # Run forever
 
+async def wait_track():
+    thread = Thread(target=tr.trackit)
+    thread.start()
+    await asyncio.get_running_loop().run_in_executor(None, thread.join)
+
+async def main():
+    await asyncio.gather(*[
+        wait_clients(),
+        wait_track(),
+    ])
+
 if __name__ == "__main__":
-    print("Starting collaboration server")
+    print("Starting collaboration server *and* tracker")
     asyncio.run(main())
