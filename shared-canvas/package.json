@@ -4,8 +4,8 @@
   "description": "A shared canvas project using HTML5 and WebSockets.",
   "main": "master-server.js",
   "scripts": {
-    "start": "node master-server.js",
-    "start-dev": "nodemon master-server.js"
+    "start": "node web-server.js",
+    "start-dev": "nodemon web-server.js"
   },
   "author": "Andreas Papasalouros",
   "license": "ISC",

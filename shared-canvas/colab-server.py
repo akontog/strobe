@@ -80,7 +80,7 @@ async def wait_track():
 
 async def main():
     await asyncio.gather(*[
-        wait_clients(),
+ #       wait_clients(),
         wait_track(),
     ])
 
