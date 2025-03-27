@@ -1,1 +1,4 @@
 shared-canvas/server-chatgpt.py
+shared-canvas/node_modules/*
+tracking/__pycache__
+tracking/yolo11n.pt
