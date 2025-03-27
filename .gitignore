@@ -1,4 +1,4 @@
-shared-canvas/server-chatgpt.py
-shared-canvas/node_modules/*
-tracking/__pycache__
-tracking/yolo11n.pt
+server-chatgpt.py
+node_modules/*
+__pycache__
+yolo11n.pt

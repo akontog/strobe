@@ -43,3 +43,6 @@ def trackit():
     # Release the video capture object and close the display window
     cap.release()
     cv2.destroyAllWindows()
+
+    def getResults(results):
+        pass

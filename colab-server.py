@@ -61,17 +61,29 @@ async def wait_clients():
         logging.info("WebSocket server started on ws://localhost:8765")
         await asyncio.Future()  # Run forever
 
-def start_tracking():
-    """ Runs `tr.trackit()` in a separate process. """
-    tr.trackit()  # This function runs independently in a new process.
+def start_tracking(queue):
+    """ Runs `tr.trackit()` and sends tracking data to the queue. """
+    for data in tr.trackit():  # Assume `trackit()` is a generator
+        queue.put(data)
+
+async def process_tracking_data(queue):
+    """ Async function to process data from the tracking process. """
+    loop = asyncio.get_running_loop()
+    while True:
+        data = await loop.run_in_executor(None, queue.get)  # Non-blocking queue read
+        print(f"Received tracking data: {data}")
+        # Process tracking data (update clients, etc.)
+        # Example: Assume data contains {'name': 'client1', 'position': [x, y]}
+        client_dict[data['name']] = data['position']
+        await update_clients()
 
 async def main():
-    # Start `trackit()` in a separate process
-    tracking_process = multiprocessing.Process(target=start_tracking)
+    queue = multiprocessing.Queue()  # Shared queue for inter-process communication
+    tracking_process = multiprocessing.Process(target=start_tracking, args=(queue,))
     tracking_process.start()
 
-    # Run WebSocket server asynchronously
-    await wait_clients()
+    asyncio.create_task(process_tracking_data(queue))  # Run queue listener asynchronously
+    await wait_clients()  # Start WebSocket server
 
 if __name__ == "__main__":
     print("Starting collaboration server *and* tracker")
