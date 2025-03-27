@@ -16,6 +16,7 @@ def trackit():
     cap.set(3, 640)
     cap.set(4, 480)
 
+    ids = {}
     # Loop through the video frames
     while cap.isOpened():
         # Read a frame from the video
@@ -26,6 +27,19 @@ def trackit():
             # Run YOLO11 tracking on the frame, persisting tracks between frames
             #results = model(frame)
             results = model.track(frame, persist=True, tracker="bytetrack.yaml")
+
+            first_result = results[0]  # First frame's detection and tracking data
+            
+            boxes = first_result.boxes  # Bounding boxes
+
+            for box in boxes:
+                x1, y1, x2, y2 = box.xyxy[0].tolist()  # Bounding box coordinates
+                conf = box.conf[0].item()  # Confidence score
+                cls = int(box.cls[0].item())  # Class ID
+                if cls == 0 and conf > 0.5: # COnfidence...
+                    track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
+                    if track_id not in ids:
+                        pass
 
             # Visualize the results on the frame
             annotated_frame = results[0].plot()
