@@ -34,11 +34,14 @@ async def handle_closing_client(websocket):
 
 async def update_clients():
     client_data = json.dumps(client_dict)
+    
     for client in connected_clients:
+        print(client_data)
         await client.send(client_data)
 
 def handle_command(command, ws):
     command = json.loads(command)
+#    print(command)
     id = command['id']
     operant = command['operant']
     client_name = operant['name']
@@ -71,10 +74,13 @@ async def process_tracking_data(queue):
     loop = asyncio.get_running_loop()
     while True:
         data = await loop.run_in_executor(None, queue.get)  # Non-blocking queue read
-        print(f"Received tracking data: {data}")
+        # print(f"Received tracking data: {data}")
         # Process tracking data (update clients, etc.)
         # Example: Assume data contains {'name': 'client1', 'position': [x, y]}
+        
         client_dict[data['name']] = data['position']
+        # Should we register the IP of the local clients???
+
         await update_clients()
 
 async def main():

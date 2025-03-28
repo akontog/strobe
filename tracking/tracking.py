@@ -1,6 +1,7 @@
 import cv2
 
 from ultralytics import YOLO
+#import json
 
 def trackit():
     # Load the YOLO11 model
@@ -26,7 +27,7 @@ def trackit():
         if success:
             # Run YOLO11 tracking on the frame, persisting tracks between frames
             #results = model(frame)
-            results = model.track(frame, persist=True, tracker="bytetrack.yaml")
+            results = model.track(frame, persist=True, tracker="bytetrack.yaml", verbose=False)
 
             first_result = results[0]  # First frame's detection and tracking data
             
@@ -38,9 +39,19 @@ def trackit():
                 cls = int(box.cls[0].item())  # Class ID
                 if cls == 0 and conf > 0.5: # COnfidence...
                     track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
+                    x = .5 * (x1+x2)
+                    y = .5 * (y1+y2)
+                    client_info={'name':str(track_id),'position':{'x':x,'y':y}}
+                    
+                    # Not used so far...
                     if track_id not in ids:
-                        pass
-
+                        command_id = 1 # New client (Init)
+                    else:
+                        command_id = 2
+                        ids.append(track_id) # update client (Move)
+                    
+                    yield client_info
+                            
             # Visualize the results on the frame
             annotated_frame = results[0].plot()
 
