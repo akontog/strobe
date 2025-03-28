@@ -1,4 +1,3 @@
-
 const canvas = document.getElementById("sharedCanvas");
 const c_name = document.getElementById("client_name")
 const ctx = canvas.getContext("2d");

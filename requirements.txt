@@ -1,0 +1,5 @@
+opencv-python==4.7.0.72 # Optional for visual check...
+ultralytics==8.0.48
+aiohttp==3.8.3
+websockets==10.3
+multiprocessing==0.70.12.2  # Should be built-in, but added for clarity if needed
