@@ -1,13 +1,10 @@
 # Collaborative and embodied learning platform.
 
 # Installation
-
 ## Software requirements
-### For tracking
-Ultralitics YOLO v.??
-OpenCV2 ?? (optional, for debugging of visualizations)
+Check the requirements.txt file.
 
-### For the web client
-NodeJS ??
 
 # Usage
+1. Run the colab-server.py file
+2. Open http://<pageurl>:8080
