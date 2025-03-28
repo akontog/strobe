@@ -16,7 +16,7 @@ async def handle_client(websocket):
     try:
         while True:
             message = await websocket.recv()
-            msg = json.loads(message)
+
             handle_command(message, websocket)
             await update_clients()
     except websockets.exceptions.ConnectionClosed as e:
