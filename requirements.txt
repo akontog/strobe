@@ -1,6 +1,6 @@
-opencv-python
 ultralytics
-aiohttp
-websockets
-multiprocessing  # Should be built-in, but added for clarity if needed
 deep_sort_realtime
+websockets
+aiohttp
+multiprocessing  # Should be built-in, but added for clarity if needed
+opencv-python # Optional, for visual check
