@@ -20,12 +20,11 @@ def trackit():
     while cap.isOpened():
         # Read a frame from the video
         success, frame = cap.read()
-        
 
         if success:
             # Run YOLO11 tracking on the frame, persisting tracks between frames
             #results = model(frame)
-            results = model.track(frame, persist=True,  verbose=False)
+            results = model.track(frame, persist=True,  verbose=False, conf=0.5)
 
             first_result = results[0]  # First frame's detection and tracking data
             
@@ -41,27 +40,31 @@ def trackit():
              
                 bbs = [([x1,y1, w, h], conf, cls)]
                 tracks = tracker.update_tracks(bbs, frame=frame) 
-                for track in tracks:
-                    print("...")
-                    if not track.is_confirmed():
-                        continue
-                    track_id = track.track_id
-                    #ltrb = track.to_ltrb()
 
-                if cls == 0 and conf > 0.5: # COnfidence...
+                if cls == 0 and conf > 0.5: # If it's a person.
                     track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
                     x = .5 * (x1+x2)
                     y = .5 * (y1+y2)
-                    client_info={'name':str(track_id),'position':{'x':x,'y':y}}
+#                   client_info={'name':str(track_id),'position':{'x':x,'y':y}}
                     
-                    # Not used so far...
+                    for track in tracks:
+                        if not track.is_confirmed():
+                            continue
+                        track_id = track.track_id
+                        x = .5 * (x1 + x2)
+                        y = .5 * (y1 + y2)
+
+                    client_info = {'name': str(track_id), 'position': {'x': x, 'y': y}}
+
+                    # Handle new or existing clients
                     if track_id not in ids:
-                        command_id = 1 # New client (Init)
+                        command_id = 1  # New client (Init)
+                        ids[track_id] = client_info  # Store client info
                     else:
-                        command_id = 2
-                        ids.append(track_id) # update client (Move)
-                    
-                    yield client_info
+                        command_id = 2  # Update client (Move)
+                        ids[track_id] = client_info  # Update client position
+
+                    yield client_info  # Return the client info for processing or visualization
                             
             # Visualize the results on the frame
             annotated_frame = results[0].plot()
@@ -82,4 +85,4 @@ def trackit():
 
 if __name__ == "__main__":
     for i in trackit():
-        print(i)
+        pass
