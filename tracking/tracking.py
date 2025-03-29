@@ -1,22 +1,20 @@
 import cv2
 
 from ultralytics import YOLO
+from deep_sort_realtime.deepsort_tracker import DeepSort
+
 #import json
 
 def trackit():
     # Load the YOLO11 model
     model = YOLO("yolo11n.pt")
 
-    # results = model.track("./image.jpg")
-    # for result in results:
-    #     result.save_txt("output.txt")
-    #     result.show()
-
-
     cap = cv2.VideoCapture(0)
     cap.set(3, 640)
     cap.set(4, 480)
 
+    tracker = DeepSort(max_age=5)
+    
     ids = {}
     # Loop through the video frames
     while cap.isOpened():
@@ -27,16 +25,29 @@ def trackit():
         if success:
             # Run YOLO11 tracking on the frame, persisting tracks between frames
             #results = model(frame)
-            results = model.track(frame, persist=True, tracker="bytetrack.yaml", verbose=False)
+            results = model.track(frame, persist=True,  verbose=False)
 
             first_result = results[0]  # First frame's detection and tracking data
             
             boxes = first_result.boxes  # Bounding boxes
-
+            
             for box in boxes:
                 x1, y1, x2, y2 = box.xyxy[0].tolist()  # Bounding box coordinates
+                w = x2-x1
+                h = y2-y1
+
                 conf = box.conf[0].item()  # Confidence score
                 cls = int(box.cls[0].item())  # Class ID
+             
+                bbs = [([x1,y1, w, h], conf, cls)]
+                tracks = tracker.update_tracks(bbs, frame=frame) 
+                for track in tracks:
+                    print("...")
+                    if not track.is_confirmed():
+                        continue
+                    track_id = track.track_id
+                    #ltrb = track.to_ltrb()
+
                 if cls == 0 and conf > 0.5: # COnfidence...
                     track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
                     x = .5 * (x1+x2)
@@ -69,5 +80,6 @@ def trackit():
     cap.release()
     cv2.destroyAllWindows()
 
-    def getResults(results):
-        pass
+if __name__ == "__main__":
+    for i in trackit():
+        print(i)
