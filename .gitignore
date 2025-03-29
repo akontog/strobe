@@ -1,4 +1,2 @@
-server-chatgpt.py
-node_modules/*
 __pycache__
 *.pt
