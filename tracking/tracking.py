@@ -43,28 +43,33 @@ def trackit():
                 tracks = tracker.update_tracks(bbs, frame=frame) 
 
                 track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
-                x = .5 * (x1+x2)
-                y = .5 * (y1+y2)
-#                   client_info={'name':str(track_id),'position':{'x':x,'y':y}}
+                # x = .5 * (x1+x2)
+                # y = .5 * (y1+y2)
                 
                 for track in tracks:
+           
                     if not track.is_confirmed():
                         continue
+                    if track_id != track.track_id:
+                        print()
+                    
                     track_id = track.track_id
+                    
+                    # Maybe rectify motion
                     x = .5 * (x1 + x2)
                     y = .5 * (y1 + y2)
 
-                client_info = {'name': str(track_id), 'position': {'x': x, 'y': y}}
+                    client_info = {'name': str(track_id), 'position': {'x': x, 'y': y}}
 
-                # Handle new or existing clients
-                if track_id not in ids:
-                    command_id = 1  # New client (Init)
-                    ids[track_id] = client_info  # Store client info
-                else:
-                    command_id = 2  # Update client (Move)
-                    ids[track_id] = client_info  # Update client position
-
-                yield client_info  # Return the client info for processing or visualization
+                    # Handle new or existing clients
+                    if track_id not in ids:
+                        command_id = 1  # New client (Init)
+                        ids[track_id] = client_info  # Store client info
+                    else:
+                        command_id = 2  # Update client (Move)
+                        ids[track_id] = client_info  # Update client position
+                    
+                    yield client_info  # Return the client info for processing or visualization
                 
             # Visualize the results on the frame
             annotated_frame = results[0].plot()
