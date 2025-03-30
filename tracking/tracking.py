@@ -84,5 +84,5 @@ def trackit():
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    for i in trackit():
+    for _ in trackit():
         pass
