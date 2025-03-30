@@ -23,8 +23,9 @@ def trackit():
 
         if success:
             # Run YOLO11 tracking on the frame, persisting tracks between frames
-            #results = model(frame)
-            results = model.track(frame, persist=True,  verbose=False, conf=0.5)
+            #results = model(frame) 
+            # Only detect persons with confidence 0.5 or more
+            results = model.track(frame,  persist=True,  verbose=False, conf=0.5, classes=[0])
 
             first_result = results[0]  # First frame's detection and tracking data
             
@@ -37,38 +38,34 @@ def trackit():
 
                 conf = box.conf[0].item()  # Confidence score
                 cls = int(box.cls[0].item())  # Class ID
-             
-               
-                
+           
+                bbs = [([x1,y1, w, h], conf, cls)]
+                tracks = tracker.update_tracks(bbs, frame=frame) 
 
-                if cls == 0 and conf > 0.5: # If it's a person.
-                    bbs = [([x1,y1, w, h], conf, cls)]
-                    tracks = tracker.update_tracks(bbs, frame=frame) 
-
-                    track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
-                    x = .5 * (x1+x2)
-                    y = .5 * (y1+y2)
+                track_id = int(box.id[0].item()) if box.id is not None else None  # Track ID
+                x = .5 * (x1+x2)
+                y = .5 * (y1+y2)
 #                   client_info={'name':str(track_id),'position':{'x':x,'y':y}}
-                    
-                    for track in tracks:
-                        if not track.is_confirmed():
-                            continue
-                        track_id = track.track_id
-                        x = .5 * (x1 + x2)
-                        y = .5 * (y1 + y2)
+                
+                for track in tracks:
+                    if not track.is_confirmed():
+                        continue
+                    track_id = track.track_id
+                    x = .5 * (x1 + x2)
+                    y = .5 * (y1 + y2)
 
-                    client_info = {'name': str(track_id), 'position': {'x': x, 'y': y}}
+                client_info = {'name': str(track_id), 'position': {'x': x, 'y': y}}
 
-                    # Handle new or existing clients
-                    if track_id not in ids:
-                        command_id = 1  # New client (Init)
-                        ids[track_id] = client_info  # Store client info
-                    else:
-                        command_id = 2  # Update client (Move)
-                        ids[track_id] = client_info  # Update client position
+                # Handle new or existing clients
+                if track_id not in ids:
+                    command_id = 1  # New client (Init)
+                    ids[track_id] = client_info  # Store client info
+                else:
+                    command_id = 2  # Update client (Move)
+                    ids[track_id] = client_info  # Update client position
 
-                    yield client_info  # Return the client info for processing or visualization
-                            
+                yield client_info  # Return the client info for processing or visualization
+                
             # Visualize the results on the frame
             annotated_frame = results[0].plot()
 
