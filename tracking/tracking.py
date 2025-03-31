@@ -1,8 +1,4 @@
 import cv2
-import asyncio
-import websockets
-import json
-import threading
 
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
@@ -17,30 +13,6 @@ def cv2_to_tkinter(frame):
     pil_image = Image.fromarray(frame_rgb)
     return ImageTk.PhotoImage(pil_image)
 
-async def send_data(websocket, data):
-    await websocket.send(json.dumps(data))
-
-async def websocket_handler(uri, queue):
-    while True:  # Keep trying to reconnect
-        try:
-            print(f"Connecting to {uri}...")
-            async with websockets.connect(uri, ping_interval=10, ping_timeout=5) as websocket:
-                print("WebSocket connected!")
-                
-                while True:
-                    data = await asyncio.get_event_loop().run_in_executor(None, queue.get)  # Fetch from thread-safe queue
-                    print("Sending data:", data)
-                    await send_data(websocket, data)
-        
-        except websockets.exceptions.ConnectionClosedError as e:
-            print(f"WebSocket closed: {e}. Reconnecting in 5 seconds...")
-        except websockets.exceptions.ConnectionClosedOK:
-            print("WebSocket closed normally.")
-            break  # Stop the loop if it's a normal closure
-        except Exception as e:
-            print(f"Unexpected WebSocket error: {e}. Reconnecting in 5 seconds...")
-
-        await asyncio.sleep(5)  # Wait before retrying
 
 def trackit():
     model = YOLO("yolo11n.pt")
@@ -86,7 +58,7 @@ def trackit():
                         frame_data = command # Instead of    frame_data.append(command)
 
     
-                        data_queue.put(frame_data)  # Use thread-safe Queue to pass data
+                        # data_queue.put(frame_data)  # Use thread-safe Queue to pass data
 
             tk_image = cv2_to_tkinter(frame)
             canvas.delete("all")
@@ -97,7 +69,7 @@ def trackit():
                 xx, yy = info['position']['x'], info['position']['y']
                 canvas.create_rectangle(xx, yy, xx + 20, yy + 20, fill="blue")
 
-        root.after(500, update_frame)
+        root.after(10, update_frame)
 
     root = tk.Tk()
     root.title("Canvas with Image")
@@ -107,15 +79,9 @@ def trackit():
     root.mainloop()
     cap.release()
 
-def start_asyncio_loop(uri, queue):
-    asyncio.run(websocket_handler(uri, queue))
 
 if __name__ == "__main__":
-    uri = "ws://localhost:8765"
-    data_queue = Queue()  # Thread-safe queue
-
-    # Start asyncio (WebSocket) in a separate thread
-    threading.Thread(target=start_asyncio_loop, args=(uri, data_queue), daemon=True).start()
+ 
 
     # Run Tkinter in the main thread
     trackit()
