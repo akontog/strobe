@@ -28,7 +28,7 @@ def trackit():
 
     # Create a Tkinter window
     root = tk.Tk()
-    root.title("Webcam with Line")
+    root.title("Canvas with image")
 
     # Create a Canvas to hold the image and line
     canvas = tk.Canvas(root, width=640, height=480)
@@ -90,10 +90,8 @@ def trackit():
                         command_id = 2  # Update client (Move)
                         ids[track_id] = client_info  # Update client position
 
-                    # Sos needed only for online.
-                    print("?????????????")
-                    print(client_info)
-                    yield client_info  # Return the client info for processing or visualization
+                    
+#                   yield client_info  # Return the client info for processing or visualization
 
             tk_image = cv2_to_tkinter(frame)  # Convert OpenCV image to Tkinter format
             
