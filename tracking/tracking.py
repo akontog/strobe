@@ -5,6 +5,40 @@ from PIL import Image, ImageTk
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
 
+class Shape:
+    pass
+
+class Point:
+    def __init__(self, id,  name, x,y):
+        self.id = id
+        self.name = name
+        self.x = x
+        self.y = y
+
+class Participant:
+    def __init__(self, id,  name, x,y,w,h):
+        self.id = id
+        self.name = name
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h =h 
+
+class Segment(Shape):
+    def __init__(self, p1, p2):
+        self.p1 = p1
+        self.p2 = p2
+
+class Triangle(Shape):
+    def __init__(self, p1, p2, p3):
+        self.p1 = p1
+        self.p2 = p2
+        self.p3 = p3
+
+class Line(Shape):
+    def __init__(self, a, b):
+        pass
+
 def get_center(x, y, w, h):
     return x + .5 * w,  y + .5 * h
 
