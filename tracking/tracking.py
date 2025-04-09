@@ -1,7 +1,8 @@
+import sys
 import cv2
-import tkinter as tk
-from tkinter import font
-from PIL import Image, ImageTk
+from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
+from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen
+from PyQt6.QtCore import QTimer, Qt
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
 
@@ -9,20 +10,20 @@ class Shape:
     pass
 
 class Point:
-    def __init__(self, id,  name, x,y):
+    def __init__(self, id, name, x, y):
         self.id = id
         self.name = name
         self.x = x
         self.y = y
 
 class Participant:
-    def __init__(self, id,  name, x,y,w,h):
+    def __init__(self, id, name, x, y, w, h):
         self.id = id
         self.name = name
         self.x = x
         self.y = y
         self.w = w
-        self.h =h 
+        self.h = h
 
 class Segment(Shape):
     def __init__(self, p1, p2):
@@ -40,101 +41,134 @@ class Line(Shape):
         pass
 
 def get_center(x, y, w, h):
-    return x + .5 * w,  y + .5 * h
+    return x + 0.5 * w, y + 0.5 * h
 
 def is_in(x, y, w, h, x1, y1):
     return x1 > x and x1 < x + w and y1 > y and y1 < y + h
 
-showImage = True
+class VideoWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("YOLO11 Object Detection with IDs - PyQt6")
+        self.canvas_width = 640
+        self.canvas_height = 480
+        self.show_image = True
 
-# Load YOLO model (replace with "yolo11n.pt" if available)
-model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
+        # Load YOLO model
+        self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
-# Initialize DeepSORT tracker
-tracker = DeepSort(max_age=10)
+        # Initialize DeepSORT tracker
+        self.tracker = DeepSort(max_age=10)
 
-# Initialize Tkinter window
-window = tk.Tk()
-window.title("YOLO11 Object Detection with IDs")
+        # Open webcam
+        self.cap = cv2.VideoCapture(0)
 
-# Set up canvas
-canvas_width, canvas_height = 640, 480
-canvas = tk.Canvas(window, width=canvas_width, height=canvas_height)
-canvas.pack()
+        # Set up UI
+        self.setup_ui()
 
-control =  tk.Frame(window, bg="lightgray", padx=10, pady=10)
-control.pack()
+        # Timer for updating frames
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.detect_and_display)
+        self.timer.start(10)
 
-def toggle_show_image(event):
-    global showImage
-    showImage = not showImage
+    def setup_ui(self):
+        # Video display label
+        self.video_label = QLabel(self)
+        self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
 
+        # Control button
+        self.toggle_button = QPushButton("Εμφάνιση εικόνας", self)
+        self.toggle_button.setStyleSheet("font-size: 16px;")
+        self.toggle_button.clicked.connect(self.toggle_show_image)
 
-button = tk.Button(control, text="Video preview", font=("Deja Vu",16))
-button.pack()
+        # Layouts
+        control_layout = QHBoxLayout()
+        control_layout.addWidget(self.toggle_button)
 
-button.bind("<Button-1>", toggle_show_image)
-# Open webcam
-cap = cv2.VideoCapture(0)
+        main_layout = QVBoxLayout()
+        main_layout.addWidget(self.video_label)
+        main_layout.addLayout(control_layout)
 
-def detect_and_display():
-    ret, frame = cap.read()
-    if not ret:
-        return
+        self.setLayout(main_layout)
 
-    # Convert frame to RGB
-    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    def toggle_show_image(self):
+        self.show_image = not self.show_image
 
-    # Run YOLO detection
-    results = model(frame_rgb,classes=[0], verbose=False)[0]
+    def detect_and_display(self):
+        ret, frame = self.cap.read()
+        if not ret:
+            return
 
-    # Prepare detections for DeepSORT
-    detections = []
-    for box in results.boxes.data:
-        x1, y1, x2, y2, conf, cls = box.tolist()
-        detections.append([[x1, y1, x2 - x1, y2 - y1], conf, int(cls)])
+        # Convert frame to RGB
+        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
-    # Update tracker
-    tracked_objects = tracker.update_tracks(detections, frame=frame_rgb)
+        # Run YOLO detection
+        results = self.model(frame_rgb, classes=[0], verbose=False)[0]
 
-    # Convert frame to ImageTk format
-    image = Image.fromarray(frame_rgb)
-    image = image.resize((canvas_width, canvas_height))  # Resize to fit canvas
-    image_tk = ImageTk.PhotoImage(image=image)
+        # Prepare detections for DeepSORT
+        detections = []
+        for box in results.boxes.data:
+            x1, y1, x2, y2, conf, cls = box.tolist()
+            detections.append([[x1, y1, x2 - x1, y2 - y1], conf, int(cls)])
 
-    # Update canvas with new image
-    canvas.delete("all")  # Clear previous drawings
-    if showImage:
-        canvas.create_image(0, 0, anchor=tk.NW, image=image_tk)
-    else:
-        canvas.create_rectangle(0, 0, canvas.winfo_reqwidth(), canvas.winfo_reqheight(), fill="white", outline="white")
+        # Update tracker
+        tracked_objects = self.tracker.update_tracks(detections, frame=frame_rgb)
 
-    window.image_tk = image_tk  # Prevent garbage collection
+        # Convert frame to QImage for display
+        height, width, channel = frame_rgb.shape
+        bytes_per_line = channel * width
+        q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
 
-    # Draw bounding boxes and IDs on the Tkinter canvas
-    for track in tracked_objects:
-        if not track.is_confirmed():
-            continue
-        track_id = track.track_id
-        x, y, w, h = map(int, track.to_tlwh())
+        # Draw on image
+        if not self.show_image:
+            painter = QPainter()
+            painter.begin(q_image)
+            painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
+            painter.end()
 
-        # Draw bounding box on Tkinter canvas
-        canvas.create_rectangle(x, y, x + w, y + h, outline="green", width=2)
+        painter = QPainter()
+        painter.begin(q_image)
+        pen = QPen(Qt.GlobalColor.green, 2)
+        painter.setPen(pen)
 
-        # Display object ID
-        canvas.create_text(x + w // 2, y - 10, text=f"ID: {track_id}",
-                           fill="blue", font=("Arial", 12, "bold"))
+        for track in tracked_objects:
+            if not track.is_confirmed():
+                continue
 
-        c_x, c_y = get_center(x,y,w,h)
+            track_id = track.track_id
+            x, y, w, h = map(int, track.to_tlwh())
 
-        canvas.create_oval(c_x-5, c_y-5, c_x + 5, c_y + 5, fill="blue")
+            # Draw rectangle
+            painter.drawRect(x, y, w, h)
 
-    # Repeat after a short delay
-    window.after(10, detect_and_display)
+            # Draw ID text
+            painter.setPen(Qt.GlobalColor.blue)
+            painter.setFont(self.font())
+            painter.drawText(x + w // 2, y - 10, f"ID: {track_id}")
 
-# Start detection loop
-detect_and_display()
-window.mainloop()
+            # Draw center point
+            c_x, c_y = get_center(x, y, w, h)
+            painter.setBrush(Qt.GlobalColor.blue)
+            painter.drawEllipse(int(c_x) - 5, int(c_y) - 5, 10, 10)
 
-# Release resources
-cap.release()
+            # Reset pen for rectangles
+            painter.setPen(QPen(Qt.GlobalColor.green, 2))
+
+        painter.end()
+
+        # Convert QImage to QPixmap and display
+        pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)
+        self.video_label.setPixmap(pixmap)
+
+    def closeEvent(self, event):
+        self.cap.release()
+        event.accept()
+
+def main():
+    app = QApplication(sys.argv)
+    window = VideoWindow()
+    window.show()
+    sys.exit(app.exec())
+
+if __name__ == "__main__":
+    main()
