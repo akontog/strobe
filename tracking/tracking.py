@@ -16,20 +16,25 @@ class Point:
         self.x = x
         self.y = y
 
-class Participant:
+class Participant (Point):
     def __init__(self, id, name, x, y, w, h):
-        self.id = id
-        self.name = name
-        self.x = x
-        self.y = y
+        super.__init(id,name,x,y)
         self.w = w
         self.h = h
 
-class Segment(Shape):
-    def __init__(self, p1, p2):
-        self.p1 = p1
-        self.p2 = p2
 
+
+class Segment(Shape):
+    segments = {}
+    def __init__(self, id1, id2):
+        Segment.segments[id1]=id1
+
+    def add_segment(id1, id2):
+        Segment.segments[id1]=id1
+    
+    def get_segments():
+        return Segment.segments
+    
 class Triangle(Shape):
     def __init__(self, p1, p2, p3):
         self.p1 = p1
@@ -45,6 +50,8 @@ def get_center(x, y, w, h):
 
 def is_in(x, y, w, h, x1, y1):
     return x1 > x and x1 < x + w and y1 > y and y1 < y + h
+
+particp_dict={}
 
 class VideoWindow(QWidget):
     def __init__(self):
@@ -82,8 +89,8 @@ class VideoWindow(QWidget):
         self.toggle_button.clicked.connect(self.toggle_show_image)
 
         # Layouts
-        control_layout = QHBoxLayout()
-        control_layout.addWidget(self.toggle_button)
+        control_layout = QVBoxLayout()
+        control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
 
         main_layout = QVBoxLayout()
         main_layout.addWidget(self.video_label)
@@ -93,11 +100,18 @@ class VideoWindow(QWidget):
 
     def toggle_show_image(self):
         self.show_image = not self.show_image
+        if self.show_image:
+            self.toggle_button.setText("Απόκρυψη εικόνας")
+        else:
+            self.toggle_button.setText("Εμφάνιση εικόνας")
+#        self.toggle_button.adjustSize()
 
     def detect_and_display(self):
-        ret, frame = self.cap.read()
+        ret, initial_frame = self.cap.read()
         if not ret:
             return
+
+        frame = cv2.flip(initial_frame, 1)
 
         # Convert frame to RGB
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -148,8 +162,10 @@ class VideoWindow(QWidget):
 
             # Draw center point
             c_x, c_y = get_center(x, y, w, h)
-            painter.setBrush(Qt.GlobalColor.blue)
+      
+            painter.setBrush(Qt.GlobalColor.magenta)
             painter.drawEllipse(int(c_x) - 5, int(c_y) - 5, 10, 10)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
 
             # Reset pen for rectangles
             painter.setPen(QPen(Qt.GlobalColor.green, 2))
