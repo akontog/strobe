@@ -1,8 +1,17 @@
 import cv2
 import tkinter as tk
+from tkinter import font
 from PIL import Image, ImageTk
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
+
+def get_center(x, y, w, h):
+    return x + .5 * w,  y + .5 * h
+
+def is_in(x, y, w, h, x1, y1):
+    return x1 > x and x1 < x + w and y1 > y and y1 < y + h
+
+showImage = True
 
 # Load YOLO model (replace with "yolo11n.pt" if available)
 model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
@@ -12,13 +21,25 @@ tracker = DeepSort(max_age=10)
 
 # Initialize Tkinter window
 window = tk.Tk()
-window.title("YOLO11 Object Detection with IDs (Tkinter Canvas)")
+window.title("YOLO11 Object Detection with IDs")
 
 # Set up canvas
 canvas_width, canvas_height = 640, 480
 canvas = tk.Canvas(window, width=canvas_width, height=canvas_height)
 canvas.pack()
 
+control =  tk.Frame(window, bg="lightgray", padx=10, pady=10)
+control.pack()
+
+def toggle_show_image(event):
+    global showImage
+    showImage = not showImage
+
+
+button = tk.Button(control, text="Video preview", font=("Deja Vu",16))
+button.pack()
+
+button.bind("<Button-1>", toggle_show_image)
 # Open webcam
 cap = cv2.VideoCapture(0)
 
@@ -49,7 +70,11 @@ def detect_and_display():
 
     # Update canvas with new image
     canvas.delete("all")  # Clear previous drawings
-    canvas.create_image(0, 0, anchor=tk.NW, image=image_tk)
+    if showImage:
+        canvas.create_image(0, 0, anchor=tk.NW, image=image_tk)
+    else:
+        canvas.create_rectangle(0, 0, canvas.winfo_reqwidth(), canvas.winfo_reqheight(), fill="white", outline="white")
+
     window.image_tk = image_tk  # Prevent garbage collection
 
     # Draw bounding boxes and IDs on the Tkinter canvas
@@ -65,6 +90,10 @@ def detect_and_display():
         # Display object ID
         canvas.create_text(x + w // 2, y - 10, text=f"ID: {track_id}",
                            fill="blue", font=("Arial", 12, "bold"))
+
+        c_x, c_y = get_center(x,y,w,h)
+
+        canvas.create_oval(c_x-5, c_y-5, c_x + 5, c_y + 5, fill="blue")
 
     # Repeat after a short delay
     window.after(10, detect_and_display)
