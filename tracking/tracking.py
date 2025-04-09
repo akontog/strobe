@@ -1,92 +1,77 @@
 import cv2
-from ultralytics import YOLO
-from deep_sort_realtime.deepsort_tracker import DeepSort
 import tkinter as tk
 from PIL import Image, ImageTk
+from ultralytics import YOLO
+from deep_sort_realtime.deepsort_tracker import DeepSort
 
+# Load YOLO model (replace with "yolo11n.pt" if available)
+model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
-# Convert OpenCV image to Tkinter format
-def cv2_to_tkinter(frame):
+# Initialize DeepSORT tracker
+tracker = DeepSort(max_age=10)
+
+# Initialize Tkinter window
+window = tk.Tk()
+window.title("YOLO11 Object Detection with IDs (Tkinter Canvas)")
+
+# Set up canvas
+canvas_width, canvas_height = 640, 480
+canvas = tk.Canvas(window, width=canvas_width, height=canvas_height)
+canvas.pack()
+
+# Open webcam
+cap = cv2.VideoCapture(0)
+
+def detect_and_display():
+    ret, frame = cap.read()
+    if not ret:
+        return
+
+    # Convert frame to RGB
     frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    pil_image = Image.fromarray(frame_rgb)
-    return ImageTk.PhotoImage(pil_image)
 
-ids = {}
+    # Run YOLO detection
+    results = model(frame_rgb,classes=[0], verbose=False)[0]
 
-def inside(x, y, x1,y1,x2,y2):
-    return x > x1 and x <x2 and y > y1 and y < y2
+    # Prepare detections for DeepSORT
+    detections = []
+    for box in results.boxes.data:
+        x1, y1, x2, y2, conf, cls = box.tolist()
+        detections.append([[x1, y1, x2 - x1, y2 - y1], conf, int(cls)])
 
-def click_canvas(event):
-     for track_id, info in ids.items():
-        xx, yy, xx1, yy1 = info['position']['x'], info['position']['y'], info['position']['x2'], info['position']['y2']
-        if inside(event.x, event.y, xx, yy, xx1, yy1):
-            print(track_id)
-            info['name'] = "name!"
+    # Update tracker
+    tracked_objects = tracker.update_tracks(detections, frame=frame_rgb)
 
+    # Convert frame to ImageTk format
+    image = Image.fromarray(frame_rgb)
+    image = image.resize((canvas_width, canvas_height))  # Resize to fit canvas
+    image_tk = ImageTk.PhotoImage(image=image)
 
-def trackit():
-    model = YOLO("yolo11n.pt")
-    tracker = DeepSort(max_age=50, n_init=3, nn_budget=100)  # Adjusted params
+    # Update canvas with new image
+    canvas.delete("all")  # Clear previous drawings
+    canvas.create_image(0, 0, anchor=tk.NW, image=image_tk)
+    window.image_tk = image_tk  # Prevent garbage collection
 
+    # Draw bounding boxes and IDs on the Tkinter canvas
+    for track in tracked_objects:
+        if not track.is_confirmed():
+            continue
+        track_id = track.track_id
+        x, y, w, h = map(int, track.to_tlwh())
 
-    cap = cv2.VideoCapture(0)
-    cap.set(3, 640)
-    cap.set(4, 480)
-    
+        # Draw bounding box on Tkinter canvas
+        canvas.create_rectangle(x, y, x + w, y + h, outline="green", width=2)
 
-    def update_frame():
-        success, frame = cap.read()
-        if success:
-            results = model.track(frame, persist=True, verbose=False, conf=0.5, classes=[0])
+        # Display object ID
+        canvas.create_text(x + w // 2, y - 10, text=f"ID: {track_id}",
+                           fill="blue", font=("Arial", 12, "bold"))
 
-            if results:
-                first_result = results[0]
-                boxes = first_result.boxes
+    # Repeat after a short delay
+    window.after(10, detect_and_display)
 
-                # Collect all detections
-                bbs = []
-                for box in boxes:
-                    x1, y1, x2, y2 = box.xyxy[0].tolist()
-                    w, h = x2 - x1, y2 - y1
-                    conf = box.conf[0].item()
-                    cls = int(box.cls[0].item())
-                    bbs.append(([x1, y1, w, h], conf, cls))  # 🛠 Add all detections
+# Start detection loop
+detect_and_display()
+window.mainloop()
 
-                # Update Deep SORT with all objects
-                tracks = tracker.update_tracks(bbs, frame=frame)
-
-                for track in tracks:
-                    if not track.is_confirmed():
-                        continue
-                    track_id = track.track_id
-                    x1, y1, x2, y2 = track.to_tlbr()
-                    
-                    ids[track_id] = {'name': track_id, 'position': {'x': x1, 'y': y1, 'x2': x2, 'y2': y2}}
-
-            # Display results in Tkinter
-            tk_image = cv2_to_tkinter(frame)
-            canvas.delete("all")
-            canvas.create_image(0, 0, anchor=tk.NW, image=tk_image)
-            canvas.image = tk_image
-
-            # Draw bounding boxes
-            for track_id, info in ids.items():
-                xx, yy, xx1, yy1 = info['position']['x'], info['position']['y'], info['position']['x2'], info['position']['y2']
-                canvas.create_rectangle(xx, yy, xx1, yy1, outline="blue", width=4)
-                xxx, yyy = (xx + xx1) / 2, (yy + yy1) / 2
-                canvas.create_rectangle(xxx-5, yyy-5, xxx+5, yyy+5, fill="blue")
-                canvas.create_text(xxx, yyy + 15,fill="darkblue",font="Times 18", text=info['name'])
-
-        root.after(10, update_frame)
-
-    root = tk.Tk()
-    root.title("Multi-Object Tracking")
-    canvas = tk.Canvas(root, width=640, height=480)
-    canvas.pack()
-    canvas.bind("<Button-1>",click_canvas,)
-    update_frame()
-    root.mainloop()
-    cap.release()
-
-if __name__ == "__main__":
-    trackit()
+# Release resources
+cap.release()
