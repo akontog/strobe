@@ -1,7 +1,7 @@
 import sys
 import cv2
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
-from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen
+from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
 from PyQt6.QtCore import QTimer, Qt
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
@@ -51,6 +51,7 @@ def get_center(x, y, w, h):
 def is_in(x, y, w, h, x1, y1):
     return x1 > x and x1 < x + w and y1 > y and y1 < y + h
 
+
 particp_dict={}
 
 class VideoWindow(QWidget):
@@ -88,9 +89,14 @@ class VideoWindow(QWidget):
         self.toggle_button.setStyleSheet("font-size: 16px;")
         self.toggle_button.clicked.connect(self.toggle_show_image)
 
+        # Lines button
+        # self.line_button = QPushButton("Εισαγωγή γραμμής", self)
+
         # Layouts
         control_layout = QVBoxLayout()
         control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
+        # control_layout.addWidget(self.line_button, alignment=Qt.AlignmentFlag.AlignCenter)
+        
 
         main_layout = QVBoxLayout()
         main_layout.addWidget(self.video_label)
@@ -106,6 +112,14 @@ class VideoWindow(QWidget):
             self.toggle_button.setText("Εμφάνιση εικόνας")
 #        self.toggle_button.adjustSize()
 
+
+    def mouse_pressed_event(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            pos = event.position().toPoint()  # Qt6 uses event.position()
+            print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
+            self.mouse_pos = pos
+            self.update()  # Trigger repaint if needed
+    
     def detect_and_display(self):
         ret, initial_frame = self.cap.read()
         if not ret:
@@ -157,8 +171,14 @@ class VideoWindow(QWidget):
 
             # Draw ID text
             painter.setPen(Qt.GlobalColor.blue)
-            painter.setFont(self.font())
-            painter.drawText(x + w // 2, y - 10, f"ID: {track_id}")
+            font = self.font()
+            painter.setFont(font)
+            text_id = "ID" + str(track_id)
+            metrics = QFontMetrics(font)
+            id_text_width = metrics.horizontalAdvance(text_id)
+            id_text_height = metrics.height()
+
+            painter.drawText(x + (w - id_text_width) // 2, y +  h //2 + id_text_height + 3, text_id)
 
             # Draw center point
             c_x, c_y = get_center(x, y, w, h)
