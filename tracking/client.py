@@ -29,12 +29,12 @@ class ClientCanvas(QWidget):
             painter.drawText(p["x"] - 20, p["y"] + 25, name)
 
     def mousePressEvent(self, event):
-        if abs(event.x() - self.pos.x()) < 20 and abs(event.y() - self.pos.y()) < 20:
+        if abs(event.position().x() - self.pos.x()) < 20 and abs(event.position().y() - self.pos.y()) < 20:
             self.drag = True
 
     def mouseMoveEvent(self, event):
         if self.drag:
-            self.pos = QPoint(event.x(), event.y())
+            self.pos = QPoint(event.position().x(), event.position().y())
             self.clients[self.client_name] = {"x": self.pos.x(), "y": self.pos.y()}
             self.update()
             if self.connected:
@@ -47,26 +47,28 @@ class ClientCanvas(QWidget):
         self.client_name = name
         self.websocket = await websockets.connect("ws://localhost:8765")
         self.connected = True
-        client_info = {"name": self.client_name, "pos": {"x": self.pos.x(), "y": self.pos.y()}}
+        client_info = {"name": self.client_name, "position": {"x": self.pos.x(), "y": self.pos.y()}}
         await self.websocket.send(json.dumps({
-            "command": "SEND_CLIENT_INFO",
-            "payload": client_info
+            "command": "1",
+            "operant": client_info
         }))
+        print(client_info)
         asyncio.create_task(self.listen())
 
     async def listen(self):
         try:
             async for message in self.websocket:
                 self.clients = json.loads(message)
+                print(f"Painting {len(self.clients)} clients...")
                 self.update()
         except websockets.ConnectionClosed:
             print("Connection closed.")
 
     def send_position(self):
         if self.websocket:
-            client_info = {"name": self.client_name, "pos": {"x": self.pos.x(), "y": self.pos.y()}}
+            client_info = {"name": self.client_name, "position": {"x": self.pos.x(), "y": self.pos.y()}}
             asyncio.create_task(self.websocket.send(json.dumps({
-                "command": "UPDATE_CLIENT_POSITION",
+                "command": "2",
                 "payload": client_info
             })))
 
