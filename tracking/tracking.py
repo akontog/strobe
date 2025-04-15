@@ -1,8 +1,13 @@
 import sys
 import cv2
+import asyncio
+
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
 from PyQt6.QtCore import QTimer, Qt
+
+from qasync import QEventLoop, asyncSlot
+
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
 
@@ -13,7 +18,7 @@ def is_in(x, y, w, h, x1, y1):
     return x1 > x and x1 < x + w and y1 > y and y1 < y + h
 
 
-particp_dict={}
+particp_dict = {}
 
 class VideoWindow(QWidget):
     def __init__(self):
@@ -108,6 +113,8 @@ class VideoWindow(QWidget):
         bytes_per_line = channel * width
         q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
 
+
+
         # Draw on image
         if not self.show_image:
             painter = QPainter()
@@ -124,7 +131,15 @@ class VideoWindow(QWidget):
             if not track.is_confirmed():
                 continue
 
+            confirmed_ids = [t.track_id for t in tracked_objects if t.is_confirmed()]
+            for track_id in list(particp_dict.keys()):
+                if track_id not in confirmed_ids:
+                    del particp_dict[track_id]
+
             track_id = track.track_id
+            particp_dict[track_id] = track_id
+            print(particp_dict)
+
             x, y, w, h = map(int, track.to_tlwh())
 
             # Draw rectangle
@@ -163,8 +178,12 @@ class VideoWindow(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    loop = QEventLoop(app)
+    asyncio.set_event_loop(loop)
     window = VideoWindow()
     window.show()
+
+
     sys.exit(app.exec())
 
 if __name__ == "__main__":
