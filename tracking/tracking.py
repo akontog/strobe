@@ -1,10 +1,12 @@
 import sys
 import cv2
 import asyncio
+import threading
+import websockets
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
-from PyQt6.QtCore import QTimer, Qt
+from PyQt6.QtCore import QTimer, Qt, QEvent
 
 from qasync import QEventLoop, asyncSlot
 
@@ -19,6 +21,11 @@ def is_in(x, y, w, h, x1, y1):
 
 
 particp_dict = {}
+
+class NetUpdateEvent(QEvent):
+    def __init__(self, text):
+        super().__init__(QEvent.Type(QEvent.registerEventType()))
+        self.text = text
 
 class VideoWindow(QWidget):
     def __init__(self):
@@ -172,6 +179,23 @@ class VideoWindow(QWidget):
         # Convert QImage to QPixmap and display
         pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)
         self.video_label.setPixmap(pixmap)
+
+
+    def start_background_loop(self):
+        def run():
+            asyncio.run(self.listen_websocket())
+        threading.Thread(target=run, daemon=True).start()
+
+    async def listen_websocket(self):
+        uri = "ws://echo.websocket.events"  # Replace with your WebSocket server
+        try:
+            async with websockets.connect(uri) as ws:
+                await ws.send("Hello from non-qasync")
+                while True:
+                    msg = await ws.recv()
+                    QApplication.instance().postEvent(self, NetUpdateEvent(f"Msg: {msg}"))
+        except Exception as e:
+            QApplication.instance().postEvent(self, NetUpdateEvent(f"Error: {e}"))
 
     def closeEvent(self, event):
         self.cap.release()

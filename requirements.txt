@@ -1,3 +1,7 @@
 ultralytics
 deep_sort_realtime
 opencv-python # Optional, for visual check
+pyqt6
+asyncio
+qasync
+websockets
