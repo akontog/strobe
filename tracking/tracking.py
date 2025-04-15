@@ -127,17 +127,18 @@ class VideoWindow(QWidget):
         pen = QPen(Qt.GlobalColor.green, 2)
         painter.setPen(pen)
 
-        for track in tracked_objects:
+        confirmed_ids = [t.track_id for t in tracked_objects if t.is_confirmed()]
+        for track_id in list(particp_dict.keys()):
+            if track_id not in confirmed_ids:
+                del particp_dict[track_id]
+
+        for track in tracked_objects: # Fix according to the above...
             if not track.is_confirmed():
                 continue
-
-            confirmed_ids = [t.track_id for t in tracked_objects if t.is_confirmed()]
-            for track_id in list(particp_dict.keys()):
-                if track_id not in confirmed_ids:
-                    del particp_dict[track_id]
+          
 
             track_id = track.track_id
-            particp_dict[track_id] = track_id
+            particp_dict[track_id] = track_id # Προσθήκη στο λεξικό...
             print(particp_dict)
 
             x, y, w, h = map(int, track.to_tlwh())
