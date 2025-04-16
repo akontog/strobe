@@ -2,7 +2,6 @@ import asyncio
 import websockets
 import json
 import logging
-import multiprocessing
 
 from aiohttp import web
 
@@ -22,13 +21,13 @@ async def handle_client(websocket):
             message = await websocket.recv()
             try:
                 msg = json.loads(message)
-##########
+                print("Receiving: " + str(msg))
                 id = msg.get('id')
                 operant = msg.get('operant')    
-
+    
                 client_name = operant.get('name')
                 client_pos = operant.get('position')
-
+                
                 if not client_name or client_pos is None:
                     return
 
@@ -41,8 +40,6 @@ async def handle_client(websocket):
                         case 2:  # Move
                             client_dict[client_name] = client_pos
 
-#########
-
                 await update_clients()
             except json.JSONDecodeError:
                 logging.error("Invalid JSON received")
@@ -50,9 +47,6 @@ async def handle_client(websocket):
         logging.info(f"Connection closed: {e}")
         await handle_closing_client(websocket)
     
-
-
-  
 async def handle_closing_client(websocket):
     socket_str = socket_to_str(websocket)
     client_name = ips_names.pop(socket_str, None)
@@ -67,6 +61,7 @@ async def update_clients():
     disconnected_clients = set()
 
     async with lock:
+        print("Sending " + client_data)
         for client in connected_clients:
             try:
                 await client.send(client_data)
@@ -76,8 +71,6 @@ async def update_clients():
         for client in disconnected_clients:
             await handle_closing_client(client)
 
-
-
 def socket_to_str(ws):
     return f"{ws.remote_address[0]}:{ws.remote_address[1]}"
 
@@ -86,11 +79,11 @@ async def wait_clients():
         logging.info("WebSocket server started on ws://localhost:8765")
         await asyncio.Future()
 
-
 # ✅ Serve all files in "web/" folder
 async def start_web_server():
     app = web.Application()
 
+    print("Starting WebSocket + HTTP server")
     # Serve static files from "web/"
     app.add_routes([web.static("/", "web", show_index=True)])
 
@@ -102,11 +95,8 @@ async def start_web_server():
 
 # ✅ Main function to start everything
 async def main():
-
-    asyncio.create_task(start_web_server())  # Start HTTP server
-    await wait_clients()
-
+    asyncio.create_task(start_web_server())
+    await wait_clients() # SOS
+    
 if __name__ == "__main__":
-    print("Starting WebSocket + HTTP server")
-    multiprocessing.set_start_method("spawn")
     asyncio.run(main())

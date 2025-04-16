@@ -48,17 +48,19 @@ class ClientCanvas(QWidget):
         self.websocket = await websockets.connect("ws://localhost:8765")
         self.connected = True
         client_info = {"name": self.client_name, "position": {"x": self.pos.x(), "y": self.pos.y()}}
+        print("Sending " + str(client_info))
         await self.websocket.send(json.dumps({
-            "command": "1",
+            "id": 1,
             "operant": client_info
         }))
-        print(client_info)
         asyncio.create_task(self.listen())
 
     async def listen(self):
         try:
             async for message in self.websocket:
+                print(message)
                 self.clients = json.loads(message)
+                
                 print(f"Painting {len(self.clients)} clients...")
                 self.update()
         except websockets.ConnectionClosed:
@@ -68,8 +70,8 @@ class ClientCanvas(QWidget):
         if self.websocket:
             client_info = {"name": self.client_name, "position": {"x": self.pos.x(), "y": self.pos.y()}}
             asyncio.create_task(self.websocket.send(json.dumps({
-                "command": "2",
-                "payload": client_info
+                "id": 2,
+                "operant": client_info
             })))
 
 class MainWindow(QWidget):
