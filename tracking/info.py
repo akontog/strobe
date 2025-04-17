@@ -11,7 +11,7 @@ class Point:
 
 class Participant (Point):
     def __init__(self, id, name, x, y, w, h):
-        super.__init(id,name,x,y)
+        super.__init(id,name, x, y)
         self.w = w
         self.h = h
 

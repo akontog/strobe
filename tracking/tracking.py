@@ -4,6 +4,7 @@ import asyncio
 import threading
 import websockets
 import json
+import namedialog
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
@@ -78,7 +79,6 @@ class VideoWindow(QWidget):
         control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
         control_layout.addWidget(self.name_button, alignment=Qt.AlignmentFlag.AlignCenter)
         
-
         main_layout = QVBoxLayout()
         main_layout.addWidget(self.video_label)
         main_layout.addLayout(control_layout)
