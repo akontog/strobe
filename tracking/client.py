@@ -1,9 +1,7 @@
 import sys
 import asyncio
 import json
-from PyQt6.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QPushButton, QLineEdit
-)
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLineEditf
 from PyQt6.QtGui import QPainter, QColor
 from PyQt6.QtCore import Qt, QPoint
 from qasync import QEventLoop, asyncSlot

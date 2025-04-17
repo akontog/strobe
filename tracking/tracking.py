@@ -17,8 +17,6 @@ from deep_sort_realtime.deepsort_tracker import DeepSort
 def get_center(x, y, w, h):
     return x + 0.5 * w, y + 0.5 * h
 
-def is_in(x, y, w, h, x1, y1):
-    return x1 > x and x1 < x + w and y1 > y and y1 < y + h
 
 
 particp_dict = {}
@@ -37,6 +35,7 @@ class VideoWindow(QWidget):
         self.canvas_width = 640
         self.canvas_height = 480
         self.show_image = True
+        self.change_name = False
 
         # Load YOLO model
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
@@ -65,13 +64,19 @@ class VideoWindow(QWidget):
         self.toggle_button.setStyleSheet("font-size: 16px;")
         self.toggle_button.clicked.connect(self.toggle_show_image)
 
+        # Control button
+        self.name_button = QPushButton("Αλλαγή ονόματος", self)
+        self.name_button.setStyleSheet("font-size: 16px;")
+        self.name_button.clicked.connect(self.change_client_name)
+
+
         # Lines button
         # self.line_button = QPushButton("Εισαγωγή γραμμής", self)
 
         # Layouts
         control_layout = QVBoxLayout()
         control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
-        # control_layout.addWidget(self.line_button, alignment=Qt.AlignmentFlag.AlignCenter)
+        control_layout.addWidget(self.name_button, alignment=Qt.AlignmentFlag.AlignCenter)
         
 
         main_layout = QVBoxLayout()
@@ -80,22 +85,32 @@ class VideoWindow(QWidget):
 
         self.setLayout(main_layout)
 
+    def change_client_name(self):
+        self.change_name = True
+
     def toggle_show_image(self):
         self.show_image = not self.show_image
         if self.show_image:
             self.toggle_button.setText("Απόκρυψη εικόνας")
         else:
             self.toggle_button.setText("Εμφάνιση εικόνας")
-#        self.toggle_button.adjustSize()
 
-
-    def mouse_pressed_event(self, event):
+    def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint()  # Qt6 uses event.position()
             print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
             self.mouse_pos = pos
+            print(self.change_name)
+            if (self.change_name):
+                for part in particp_dict.values():
+                    if self.is_in(pos, part['x'], part['y'], part['w'], part['h']):
+                        print("ok")
+                self.change_name = False
             self.update()  # Trigger repaint if needed
     
+    def is_in(self, pos, x, y, w, h):
+        return pos.x() > x and pos.x() < x + w and pos.y() > y and pos.y() < y + h
+
     def detect_and_display(self):
         ret, initial_frame = self.cap.read()
         if not ret:
@@ -147,10 +162,10 @@ class VideoWindow(QWidget):
                 continue
 
             track_id = track.track_id
-            particp_dict[track_id] = track_id # Προσθήκη στο λεξικό...
-            print(particp_dict)
 
             x, y, w, h = map(int, track.to_tlwh())
+            particp_dict[track_id] = {"name": track_id, "x":x + w /2, "y":y + h / 2,"w": w, "h": h  } # Προσθήκη στο λεξικό...
+#            print(particp_dict)
 
             # Draw rectangle
             painter.drawRect(x, y, w, h)
