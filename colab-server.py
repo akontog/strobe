@@ -60,6 +60,7 @@ async def update_clients():
     client_data = json.dumps(client_dict)
     disconnected_clients = set()
 
+    # Maybe lock is not needed. There are no other processes/threads in the system.
     async with lock:
         print("Sending " + client_data)
         for client in connected_clients:
@@ -95,8 +96,9 @@ async def start_web_server():
 
 # ✅ Main function to start everything
 async def main():
-    asyncio.create_task(start_web_server())
-    await wait_clients() # SOS
+    # asyncio.create_task(start_web_server())
+    # await wait_clients() # SOS
+    await asyncio.gather(start_web_server(), wait_clients())
     
 if __name__ == "__main__":
     asyncio.run(main())

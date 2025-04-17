@@ -3,6 +3,7 @@ import cv2
 import asyncio
 import threading
 import websockets
+import json
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
@@ -21,6 +22,8 @@ def is_in(x, y, w, h, x1, y1):
 
 
 particp_dict = {}
+client_name = ""
+clients = {}
 
 class NetUpdateEvent(QEvent):
     def __init__(self, text):
@@ -142,7 +145,6 @@ class VideoWindow(QWidget):
         for track in tracked_objects: # Fix according to the above...
             if not track.is_confirmed():
                 continue
-          
 
             track_id = track.track_id
             particp_dict[track_id] = track_id # Προσθήκη στο λεξικό...
@@ -181,25 +183,36 @@ class VideoWindow(QWidget):
         self.video_label.setPixmap(pixmap)
 
 
-    def start_background_loop(self):
-        def run():
-            asyncio.run(self.listen_websocket())
-        threading.Thread(target=run, daemon=True).start()
+    async def connect(self, name):
+        self.client_name = name
+        self.websocket = await websockets.connect("ws://localhost:8765")
+        self.connected = True
+        client_info = {"name": self.client_name, "position": {"x": self.pos.x(), "y": self.pos.y()}}
+        print("Sending " + str(client_info))
+        await self.websocket.send(json.dumps({
+            "id": 1,
+            "operant": client_info
+        }))
+        asyncio.create_task(self.listen())
 
-    async def listen_websocket(self):
-        uri = "ws://echo.websocket.events"  # Replace with your WebSocket server
+    async def listen(self):
         try:
-            async with websockets.connect(uri) as ws:
-                await ws.send("Hello from non-qasync")
-                while True:
-                    msg = await ws.recv()
-                    QApplication.instance().postEvent(self, NetUpdateEvent(f"Msg: {msg}"))
-        except Exception as e:
-            QApplication.instance().postEvent(self, NetUpdateEvent(f"Error: {e}"))
+            async for message in self.websocket:
+                print(message)
+                self.clients = json.loads(message)
+                
+                print(f"Painting {len(self.clients)} clients...")
+                self.update()
+        except websockets.ConnectionClosed:
+            print("Connection closed.")
 
-    def closeEvent(self, event):
-        self.cap.release()
-        event.accept()
+    def send_position(self):
+        if self.websocket:
+            client_info = {"name": self.client_name, "position": {"x": self.pos.x(), "y": self.pos.y()}}
+            asyncio.create_task(self.websocket.send(json.dumps({
+                "id": 2,
+                "operant": client_info
+            })))
 
 def main():
     app = QApplication(sys.argv)
@@ -207,7 +220,6 @@ def main():
     asyncio.set_event_loop(loop)
     window = VideoWindow()
     window.show()
-
 
     sys.exit(app.exec())
 

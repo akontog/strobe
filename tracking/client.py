@@ -34,7 +34,7 @@ class ClientCanvas(QWidget):
 
     def mouseMoveEvent(self, event):
         if self.drag:
-            self.pos = QPoint(event.position().x(), event.position().y())
+            self.pos = QPoint(int(event.position().x()), int(event.position().y()))
             self.clients[self.client_name] = {"x": self.pos.x(), "y": self.pos.y()}
             self.update()
             if self.connected:
