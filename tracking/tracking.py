@@ -194,9 +194,6 @@ class VideoWindow(QWidget):
                 particp_dict[track_id].w = w
                 particp_dict[track_id].h = h
 
-            for pp in particp_dict.values():
-                print(pp.highlighted)            
-
             # Fill if needed
             if track_id in particp_dict:
                 pp = particp_dict[track_id]
