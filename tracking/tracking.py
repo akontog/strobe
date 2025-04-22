@@ -4,7 +4,9 @@ import asyncio
 import threading
 import websockets
 import json
-import namedialog
+from namedialog import TextInputDialog
+from info import Participant
+
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
@@ -100,14 +102,20 @@ class VideoWindow(QWidget):
             pos = event.position().toPoint()  # Qt6 uses event.position()
             print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
             self.mouse_pos = pos
-            print(self.change_name)
+   
             if (self.change_name):
                 for part in particp_dict.values():
-                    if self.is_in(pos, part['x'], part['y'], part['w'], part['h']):
-                        print("ok")
+                    if self.is_in(pos, part.x, part.y, part.w, part.h):
+                        dialog = TextInputDialog()
+                        if dialog.exec():  # .exec() shows the modal dialog
+                            part.name = dialog.get_text()
+                            print("... " + part.name)
                 self.change_name = False
             self.update()  # Trigger repaint if needed
-    
+
+            for part in particp_dict.values():
+                print(part.id + " " + part.name)
+
     def is_in(self, pos, x, y, w, h):
         return pos.x() > x and pos.x() < x + w and pos.y() > y and pos.y() < y + h
 
@@ -138,8 +146,6 @@ class VideoWindow(QWidget):
         bytes_per_line = channel * width
         q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
 
-
-
         # Draw on image
         if not self.show_image:
             painter = QPainter()
@@ -164,8 +170,17 @@ class VideoWindow(QWidget):
             track_id = track.track_id
 
             x, y, w, h = map(int, track.to_tlwh())
-            particp_dict[track_id] = {"name": track_id, "x":x + w /2, "y":y + h / 2,"w": w, "h": h  } # Προσθήκη στο λεξικό...
-#            print(particp_dict)
+            xx = x + w / 2
+            yy = y + h / 2
+            
+            if track_id not  in particp_dict:
+                participant = Participant(track_id, track_id, xx, yy, w, h)
+                particp_dict[track_id] = participant
+            else :
+                particp_dict[track_id].x = xx
+                particp_dict[track_id].y = yy
+                particp_dict[track_id].w = w
+                particp_dict[track_id].h = h
 
             # Draw rectangle
             painter.drawRect(x, y, w, h)
@@ -174,7 +189,7 @@ class VideoWindow(QWidget):
             painter.setPen(Qt.GlobalColor.blue)
             font = self.font()
             painter.setFont(font)
-            text_id = "ID" + str(track_id)
+            text_id = particp_dict[track_id].name #"ID" + str(track_id)
             metrics = QFontMetrics(font)
             id_text_width = metrics.horizontalAdvance(text_id)
             id_text_height = metrics.height()
