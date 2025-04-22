@@ -4,12 +4,9 @@ import asyncio
 import threading
 import websockets
 import json
-from namedialog import TextInputDialog
-from info import Participant
-
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
-from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics
+from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
 from PyQt6.QtCore import QTimer, Qt, QEvent
 
 from qasync import QEventLoop, asyncSlot
@@ -17,10 +14,12 @@ from qasync import QEventLoop, asyncSlot
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
 
+from namedialog import TextInputDialog
+from info import Participant
+
+
 def get_center(x, y, w, h):
     return x + 0.5 * w, y + 0.5 * h
-
-
 
 particp_dict = {}
 client_name = ""
@@ -34,7 +33,9 @@ class NetUpdateEvent(QEvent):
 class VideoWindow(QWidget):
     def __init__(self):
         super().__init__()
+        self.setMouseTracking(True)
         self.setWindowTitle("YOLO11 Object Detection with IDs - PyQt6")
+       
         self.canvas_width = 640
         self.canvas_height = 480
         self.show_image = True
@@ -44,7 +45,7 @@ class VideoWindow(QWidget):
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
         # Initialize DeepSORT tracker
-        self.tracker = DeepSort(max_age=10)
+        self.tracker = DeepSort(max_age = 10)
 
         # Open webcam
         self.cap = cv2.VideoCapture(0)
@@ -60,6 +61,7 @@ class VideoWindow(QWidget):
     def setup_ui(self):
         # Video display label
         self.video_label = QLabel(self)
+        self.video_label.setMouseTracking(True)
         self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
 
         # Control button
@@ -71,7 +73,6 @@ class VideoWindow(QWidget):
         self.name_button = QPushButton("Αλλαγή ονόματος", self)
         self.name_button.setStyleSheet("font-size: 16px;")
         self.name_button.clicked.connect(self.change_client_name)
-
 
         # Lines button
         # self.line_button = QPushButton("Εισαγωγή γραμμής", self)
@@ -100,8 +101,7 @@ class VideoWindow(QWidget):
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint()  # Qt6 uses event.position()
-            print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
-            self.mouse_pos = pos
+#            print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
    
             if (self.change_name):
                 for part in particp_dict.values():
@@ -109,15 +109,27 @@ class VideoWindow(QWidget):
                         dialog = TextInputDialog()
                         if dialog.exec():  # .exec() shows the modal dialog
                             part.name = dialog.get_text()
-                            print("... " + part.name)
+                        part.highlighted = False # Not good but working...
                 self.change_name = False
+
             self.update()  # Trigger repaint if needed
 
+    # def eventFilter(self, source, event):
+    #     print(event)
+    #     return super().eventFilter(source, event)
+
+    def mouseMoveEvent(self, event):
+        pos = event.position().toPoint()  # Qt6 uses event.position()
+#        print("move event:" + str(pos.x()), str(pos.y()))
+        if (self.change_name):
             for part in particp_dict.values():
-                print(part.id + " " + part.name)
+                if self.is_in(pos, part.x, part.y, part.w, part.h):
+                    part.highlighted = True
+                else: 
+                    part.highlighted = False
 
     def is_in(self, pos, x, y, w, h):
-        return pos.x() > x and pos.x() < x + w and pos.y() > y and pos.y() < y + h
+        return pos.x() > x - w /2 and pos.x() < x + w / 2 and pos.y() > y - h / 2 and pos.y() < y + h / 2
 
     def detect_and_display(self):
         ret, initial_frame = self.cap.read()
@@ -172,8 +184,8 @@ class VideoWindow(QWidget):
             x, y, w, h = map(int, track.to_tlwh())
             xx = x + w / 2
             yy = y + h / 2
-            
-            if track_id not  in particp_dict:
+
+            if track_id not in particp_dict:
                 participant = Participant(track_id, track_id, xx, yy, w, h)
                 particp_dict[track_id] = participant
             else :
@@ -182,8 +194,21 @@ class VideoWindow(QWidget):
                 particp_dict[track_id].w = w
                 particp_dict[track_id].h = h
 
-            # Draw rectangle
+            for pp in particp_dict.values():
+                print(pp.highlighted)            
+
+            # Fill if needed
+            if track_id in particp_dict:
+                pp = particp_dict[track_id]
+                if pp.highlighted:
+                    color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
+                    painter.setBrush(color)
+                   
+                    
+            # Draw  rectangle
             painter.drawRect(x, y, w, h)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+                
 
             # Draw ID text
             painter.setPen(Qt.GlobalColor.blue)
@@ -246,8 +271,8 @@ class VideoWindow(QWidget):
 
 def main():
     app = QApplication(sys.argv)
-    loop = QEventLoop(app)
-    asyncio.set_event_loop(loop)
+    # loop = QEventLoop(app)
+    # asyncio.set_event_loop(loop)
     window = VideoWindow()
     window.show()
 

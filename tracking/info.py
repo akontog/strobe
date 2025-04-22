@@ -8,6 +8,7 @@ class Point:
         self.name = name
         self.x = x
         self.y = y
+        self.highlighted = False
 
 class Participant (Point):
     def __init__(self, id, name, x, y, w, h):
