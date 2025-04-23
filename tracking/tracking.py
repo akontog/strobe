@@ -51,13 +51,13 @@ class VideoWindow(QWidget):
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
         # Initialize DeepSORT tracker
-        self.tracker = DeepSort(max_age = 10)
+        self.tracker = DeepSort(max_age = 10, n_init=5)
 
         # Second kalman filter
         self.kalman = CenterKalman()
 
         # Moving average
-        self.history = deque(maxlen=5)
+        self.history = [] #deque(maxlen=5) # One queue per participant
 
         # Open webcam
         self.cap = cv2.VideoCapture(0)
@@ -173,9 +173,9 @@ class VideoWindow(QWidget):
             x1, y1, x2, y2, conf, cls = box.tolist()
             detections.append([[x1, y1, x2 - x1, y2 - y1], conf, int(cls)])
 
-        # Update tracker
+        # Update tracker 
         tracked_objects = self.tracker.update_tracks(detections, frame=frame_rgb)
-
+     
         # Convert frame to QImage for display
         height, width, channel = frame_rgb.shape
         bytes_per_line = channel * width
@@ -192,6 +192,7 @@ class VideoWindow(QWidget):
 
         confirmed_ids = [t.track_id for t in tracked_objects if t.is_confirmed()]
         for track_id in list(particp_dict.keys()):
+            # Delete old ids
             if track_id not in confirmed_ids:
                 del particp_dict[track_id]
 
@@ -211,9 +212,10 @@ class VideoWindow(QWidget):
             center = self.kalman.get_state()[:2]
 
             # A moving average after Kalman
-            self.history.append(center) 
-            center = np.mean(self.history, axis=0)
-            xx, yy = center[0], center[1]
+            # Needs fix. One average per participant...
+            # self.history.append(center) 
+            # center = np.mean(self.history, axis=0)
+            # xx, yy = center[0], center[1]
 
 
             if track_id not in particp_dict:
