@@ -19,6 +19,7 @@ from deep_sort_realtime.deepsort_tracker import DeepSort
 
 from namedialog import TextInputDialog
 from info import Participant, CustomEncoder
+from centerkalman import CenterKalman
 
 
 def get_center(x, y, w, h):
@@ -49,6 +50,8 @@ class VideoWindow(QWidget):
 
         # Initialize DeepSORT tracker
         self.tracker = DeepSort(max_age = 10)
+
+        self.kalman = CenterKalman()
 
         # Open webcam
         self.cap = cv2.VideoCapture(0)
@@ -196,6 +199,13 @@ class VideoWindow(QWidget):
             x, y, w, h = map(int, track.to_tlwh())
             xx = x + w / 2
             yy = y + h / 2
+            
+            # Δεύτερο φίλτρο Kalman για το  κέντρο. Καλύτερο
+            self.kalman.predict()
+            self.kalman.update([xx, yy])
+            center = self.kalman.get_state()[:2]
+            xx,yy = center[0], center[1]
+
 
             if track_id not in particp_dict:
                 participant = Participant(track_id, track_id, xx, yy, w, h)
@@ -229,13 +239,15 @@ class VideoWindow(QWidget):
             id_text_width = metrics.horizontalAdvance(text_id)
             id_text_height = metrics.height()
 
-            painter.drawText(x + (w - id_text_width) // 2, y +  h //2 + id_text_height + 3, text_id)
+            xxx = int(xx)
+            yyy = int(yy)
 
-            # Draw center point
-            c_x, c_y = get_center(x, y, w, h)
+            painter.drawText(xxx -  id_text_width // 2, yyy + id_text_height + 3, text_id)
+          
       
             painter.setBrush(Qt.GlobalColor.magenta)
-            painter.drawEllipse(int(c_x) - 5, int(c_y) - 5, 10, 10)
+            painter.drawEllipse(xxx - 5, int(yyy) - 5, 10, 10)
+            
             painter.setBrush(Qt.BrushStyle.NoBrush)
 
             # Reset pen for rectangles
