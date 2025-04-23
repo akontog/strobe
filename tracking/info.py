@@ -1,3 +1,4 @@
+import json
 
 class Shape:
     pass
@@ -18,16 +19,6 @@ class Participant (Point):
 
 
 
-class Segment(Shape):
-    segments = {}
-    def __init__(self, id1, id2):
-        Segment.segments[id1]=id1
-
-    def add_segment(id1, id2):
-        Segment.segments[id1]=id1
-    
-    def get_segments():
-        return Segment.segments
     
 class Triangle(Shape):
     def __init__(self, p1, p2, p3):
@@ -38,3 +29,32 @@ class Triangle(Shape):
 class Line(Shape):
     def __init__(self, a, b):
         pass
+
+class CustomEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, Participant):
+            return {
+                'type': obj.__class__.__name__,
+                'id': obj.id,
+                'name': obj.name,
+                'x': obj.x,
+                'y': obj.y,
+                'w': obj.w,
+                'h': obj.h,
+            }
+        elif isinstance(obj, Point):
+            return {
+                'type': obj.__class__.__name__,
+                'id': obj.id,
+                'name': obj.name,
+                'x': obj.x,
+                'y': obj.y,
+            }
+        elif isinstance(obj, Triangle):
+            return {
+                'type': 'Triangle',
+                'p1': self.default(obj.p1),
+                'p2': self.default(obj.p2),
+                'p3': self.default(obj.p3)
+            }
+        return super().default(obj)

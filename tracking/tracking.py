@@ -1,9 +1,12 @@
 import sys
 import cv2
 import asyncio
-import threading
+# import threading
 import websockets
 import json
+
+import logging
+from datetime import datetime
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
@@ -15,7 +18,7 @@ from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort
 
 from namedialog import TextInputDialog
-from info import Participant
+from info import Participant, CustomEncoder
 
 
 def get_center(x, y, w, h):
@@ -53,11 +56,23 @@ class VideoWindow(QWidget):
         # Set up UI
         self.setup_ui()
 
+        # Generate log filename with date and time
+        timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+        log_filename = f'snapshot_{timestamp}.log'
+
+        # Configure logging
+        logging.basicConfig(
+            filename=log_filename,
+            level=logging.INFO,
+            format='%(asctime)s - %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
+        )
+        
         # Timer for updating frames
         self.timer = QTimer()
         self.timer.timeout.connect(self.detect_and_display)
-        self.timer.start(10)
-
+        self.timer.start(40)
+       
     def setup_ui(self):
         # Video display label
         self.video_label = QLabel(self)
@@ -88,6 +103,8 @@ class VideoWindow(QWidget):
 
         self.setLayout(main_layout)
 
+  
+  
     def change_client_name(self):
         self.change_name = True
 
@@ -234,6 +251,7 @@ class VideoWindow(QWidget):
         pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)
         self.video_label.setPixmap(pixmap)
 
+        logging.info(json.dumps(list(particp_dict.values()), cls=CustomEncoder, indent=4))
 
     async def connect(self, name):
         self.client_name = name
