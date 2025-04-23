@@ -7,6 +7,8 @@ import json
 import itertools
 import logging
 from datetime import datetime
+from collections import deque
+import numpy as np
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
@@ -51,7 +53,11 @@ class VideoWindow(QWidget):
         # Initialize DeepSORT tracker
         self.tracker = DeepSort(max_age = 10)
 
+        # Second kalman filter
         self.kalman = CenterKalman()
+
+        # Moving average
+        self.history = deque(maxlen=5)
 
         # Open webcam
         self.cap = cv2.VideoCapture(0)
@@ -174,7 +180,6 @@ class VideoWindow(QWidget):
         height, width, channel = frame_rgb.shape
         bytes_per_line = channel * width
         q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
-
         
         painter = QPainter()
         painter.begin(q_image)
@@ -200,11 +205,15 @@ class VideoWindow(QWidget):
             xx = x + w / 2
             yy = y + h / 2
             
-            # Δεύτερο φίλτρο Kalman για το  κέντρο. Καλύτερο
+            # Δεύτερο φίλτρο Kalman για το  κέντρο. Καλύτερο αποτέλεσμα
             self.kalman.predict()
             self.kalman.update([xx, yy])
             center = self.kalman.get_state()[:2]
-            xx,yy = center[0], center[1]
+
+            # A moving average after Kalman
+            self.history.append(center) 
+            center = np.mean(self.history, axis=0)
+            xx, yy = center[0], center[1]
 
 
             if track_id not in particp_dict:
@@ -223,8 +232,7 @@ class VideoWindow(QWidget):
                     if pp.highlighted:
                         color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
                         painter.setBrush(color)
-                    
-                        
+
                 # Draw  rectangle
                 painter.drawRect(x, y, w, h)
                 painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -243,7 +251,6 @@ class VideoWindow(QWidget):
             yyy = int(yy)
 
             painter.drawText(xxx -  id_text_width // 2, yyy + id_text_height + 3, text_id)
-          
       
             painter.setBrush(Qt.GlobalColor.magenta)
             painter.drawEllipse(xxx - 5, int(yyy) - 5, 10, 10)
@@ -255,8 +262,7 @@ class VideoWindow(QWidget):
 
         # Draw lines (outside the tracking loop is better...)
         for pp in itertools.combinations(particp_dict.values(), 2):
-         
-            p1= QPoint(int(pp[0].x), int(pp[0].y))
+            p1 = QPoint(int(pp[0].x), int(pp[0].y))
             p2 = QPoint(int(pp[1].x), int(pp[1].y))
             painter.drawLine(p1,p2)
 
