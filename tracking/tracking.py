@@ -4,13 +4,13 @@ import asyncio
 # import threading
 import websockets
 import json
-
+import itertools
 import logging
 from datetime import datetime
 
 from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
-from PyQt6.QtCore import QTimer, Qt, QEvent
+from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
 
 from qasync import QEventLoop, asyncSlot
 
@@ -58,7 +58,7 @@ class VideoWindow(QWidget):
 
         # Generate log filename with date and time
         timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-        log_filename = f'snapshot_{timestamp}.log'
+        log_filename = f'log/snapshot_{timestamp}.log'
 
         # Configure logging
         logging.basicConfig(
@@ -88,23 +88,20 @@ class VideoWindow(QWidget):
         self.name_button = QPushButton("Αλλαγή ονόματος", self)
         self.name_button.setStyleSheet("font-size: 16px;")
         self.name_button.clicked.connect(self.change_client_name)
-
-        # Lines button
-        # self.line_button = QPushButton("Εισαγωγή γραμμής", self)
-
+    
         # Layouts
         control_layout = QVBoxLayout()
         control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
         control_layout.addWidget(self.name_button, alignment=Qt.AlignmentFlag.AlignCenter)
-        
+ 
         main_layout = QVBoxLayout()
         main_layout.addWidget(self.video_label)
         main_layout.addLayout(control_layout)
+        
 
         self.setLayout(main_layout)
 
-  
-  
+   
     def change_client_name(self):
         self.change_name = True
 
@@ -175,15 +172,13 @@ class VideoWindow(QWidget):
         bytes_per_line = channel * width
         q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
 
-        # Draw on image
-        if not self.show_image:
-            painter = QPainter()
-            painter.begin(q_image)
-            painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
-            painter.end()
-
+        
         painter = QPainter()
         painter.begin(q_image)
+
+        if not self.show_image:
+            painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
+
         pen = QPen(Qt.GlobalColor.green, 2)
         painter.setPen(pen)
 
@@ -211,17 +206,18 @@ class VideoWindow(QWidget):
                 particp_dict[track_id].w = w
                 particp_dict[track_id].h = h
 
-            # Fill if needed
-            if track_id in particp_dict:
-                pp = particp_dict[track_id]
-                if pp.highlighted:
-                    color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
-                    painter.setBrush(color)
-                   
+            if self.show_image:
+                # Fill if needed
+                if track_id in particp_dict:
+                    pp = particp_dict[track_id]
+                    if pp.highlighted:
+                        color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
+                        painter.setBrush(color)
                     
-            # Draw  rectangle
-            painter.drawRect(x, y, w, h)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
+                        
+                # Draw  rectangle
+                painter.drawRect(x, y, w, h)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
                 
 
             # Draw ID text
@@ -244,6 +240,13 @@ class VideoWindow(QWidget):
 
             # Reset pen for rectangles
             painter.setPen(QPen(Qt.GlobalColor.green, 2))
+
+        # Draw lines (outside the tracking loop is better...)
+        for pp in itertools.combinations(particp_dict.values(), 2):
+         
+            p1= QPoint(int(pp[0].x), int(pp[0].y))
+            p2 = QPoint(int(pp[1].x), int(pp[1].y))
+            painter.drawLine(p1,p2)
 
         painter.end()
 
