@@ -57,7 +57,7 @@ class VideoWindow(QWidget):
         self.kalman = CenterKalman()
 
         # Moving average
-        self.history_dict = {} #deque(maxlen=5) # One queue per participant
+        #self.history_dict = {} #deque(maxlen=5) # One queue per participant
 
         # Open webcam
         self.cap = cv2.VideoCapture(0)
@@ -195,7 +195,7 @@ class VideoWindow(QWidget):
             # Delete old ids
             if track_id not in confirmed_ids:
                 del particp_dict[track_id]
-                del self.history_dict[track_id]
+                # del self.history_dict[track_id]
 
         for track in tracked_objects: # Fix according to the above...
             if not track.is_confirmed():
@@ -212,8 +212,8 @@ class VideoWindow(QWidget):
             self.kalman.update([xx, yy])
             center = self.kalman.get_state()[:2]
 
-            # A moving average after Kalman
-            # Needs fix. One average per participant...
+            # # A moving average after Kalman
+            # # One average per participant...
             # if track_id not in particp_dict:
             #     self.history_dict[track_id] = deque(maxlen=5)
             # self.history_dict[track_id].append(center) 
