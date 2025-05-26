@@ -112,6 +112,21 @@ class VideoWindow(QMainWindow):
     # Toolbar
     def init_tool_bar(self):
         toolbar = QToolBar("My main toolbar")
+        toolbar.setStyleSheet("""
+                QToolBar {
+                    background-color: #f0f0f0;      /* Χρώμα φόντου */
+                    spacing: 10px;                  /* Απόσταση μεταξύ κουμπιών */
+                    padding: 5px;
+                }
+                QToolButton {
+                    background-color: #e0e0e0;
+                    border: none;
+                    padding: 5px;
+                }
+                QToolButton:hover {
+                    background-color: #d0d0d0;
+                }
+            """)
         self.video_button = QAction(QIcon("icons/video-off.svg"),"Εμφάνιση εικόνας", self)
         self.video_button.setToolTip("Εμφάνιση εικόνας")
         self.video_button.triggered.connect(self.toggle_show_image)
