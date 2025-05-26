@@ -10,7 +10,7 @@ from datetime import datetime
 from collections import deque
 import numpy as np
 
-from PyQt6.QtGui import QAction;
+from PyQt6.QtGui import QAction,QIcon;
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton, 
     QVBoxLayout, QFileDialog, QMessageBox, QToolBar)
@@ -112,12 +112,12 @@ class VideoWindow(QMainWindow):
     # Toolbar
     def init_tool_bar(self):
         toolbar = QToolBar("My main toolbar")
-        self.video_button = QAction("Εμφάνιση εικόνας", self)
-        
+        self.video_button = QAction(QIcon("icons/video-off.svg"),"Εμφάνιση εικόνας", self)
+        self.video_button.setToolTip("Εμφάνιση εικόνας")
         self.video_button.triggered.connect(self.toggle_show_image)
         toolbar.addAction(self.video_button)
         # Control button
-        self.name_button = QAction("Αλλαγή ονόματος", self)
+        self.name_button = QAction(QIcon("icons/user-check.svg"),"Αλλαγή ονόματος", self)
         
         self.name_button.triggered.connect(self.change_client_name)
         toolbar.addAction(self.name_button)
@@ -170,9 +170,14 @@ class VideoWindow(QMainWindow):
     def toggle_show_image(self):
         self.show_image = not self.show_image
         if self.show_image:
+            self.video_button.setToolTip("Απόκρυψη εικόνας")
             self.video_button.setText("Απόκρυψη εικόνας")
+            self.video_button.setIcon(QIcon("icons/video-off.svg"))
         else:
+            self.video_button.setToolTip("Εμφάνιση εικόνας")
             self.video_button.setText("Εμφάνιση εικόνας")
+            self.video_button.setIcon(QIcon("icons/video.svg"))
+
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
