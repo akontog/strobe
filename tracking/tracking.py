@@ -2,7 +2,7 @@ import sys
 import cv2
 import asyncio
 # import threading
-import websockets
+# import websockets
 import json
 import itertools
 import logging
@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLay
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
 from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
 
-from qasync import QEventLoop, asyncSlot
+# from qasync import QEventLoop, asyncSlot
 
 from ultralytics import YOLO
 from deep_sort_realtime.deepsort_tracker import DeepSort

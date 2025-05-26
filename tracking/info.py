@@ -16,9 +16,6 @@ class Participant (Point):
         super().__init__(id, name, x, y)
         self.w = w
         self.h = h
-
-
-
     
 class Triangle(Shape):
     def __init__(self, p1, p2, p3):

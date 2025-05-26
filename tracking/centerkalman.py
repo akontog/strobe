@@ -1,12 +1,14 @@
 import numpy as np
 from filterpy.kalman import KalmanFilter
-
+#  Track the center of an object in a 2D space
 class CenterKalman:
     def __init__(self):
+        # 4 dimensions, position [x,y] velocity [dx,dy]
         self.kf = KalmanFilter(dim_x=4, dim_z=2)
 
         # State vector: [x, y, dx, dy]
-        self.kf.x = np.array([0, 0, 0, 0])  # initial state
+        # initial state: position at (0, 0) with zero velocity (0, 0)
+        self.kf.x = np.array([0, 0, 0, 0])  
 
         # State transition matrix (motion model)
         self.kf.F = np.array([
@@ -22,7 +24,7 @@ class CenterKalman:
             [0, 1, 0, 0]
         ])
 
-        # Initial uncertainty
+        # Initial uncertainty - The filter will rely more on measurements initially
         self.kf.P *= 1000.0
 
         # Measurement noise
