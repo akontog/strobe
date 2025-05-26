@@ -2,7 +2,7 @@ import sys
 import cv2
 import asyncio
 # import threading
-# import websockets
+import websockets
 import json
 import itertools
 import logging
@@ -10,13 +10,17 @@ from datetime import datetime
 from collections import deque
 import numpy as np
 
-from PyQt6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout
+from PyQt6.QtGui import QAction;
+from PyQt6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QLabel, QPushButton, 
+    QVBoxLayout, QFileDialog, QMessageBox)
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
 from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
 
 # from qasync import QEventLoop, asyncSlot
-
+# object detection
 from ultralytics import YOLO
+# object tracking
 from deep_sort_realtime.deepsort_tracker import DeepSort
 
 from namedialog import TextInputDialog
@@ -27,24 +31,26 @@ from centerkalman import CenterKalman
 def get_center(x, y, w, h):
     return x + 0.5 * w, y + 0.5 * h
 
+# Stores tracked participants by ID
 particp_dict = {}
-client_name = ""
-clients = {}
-
+# client_name = ""
+# clients = {}
+# Network TODO
 class NetUpdateEvent(QEvent):
     def __init__(self, text):
         super().__init__(QEvent.Type(QEvent.registerEventType()))
         self.text = text
 
-class VideoWindow(QWidget):
-    def __init__(self):
+# Main GUI Class
+class VideoWindow(QMainWindow):
+    def __init__(self, webcam=False):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle("YOLO11 Object Detection with IDs - PyQt6")
        
         self.canvas_width = 640
         self.canvas_height = 480
-        self.show_image = True
+        self.show_image = False
         self.change_name = False
 
         # Load YOLO model
@@ -60,11 +66,16 @@ class VideoWindow(QWidget):
         #self.history_dict = {} #deque(maxlen=5) # One queue per participant
 
         # Open webcam
+        #if webcam:
         self.cap = cv2.VideoCapture(0)
 
         # Set up UI
         self.setup_ui()
-
+        
+        central_widget = QWidget()
+        central_widget.setLayout(self.main_layout)  # Δημιουργείται μέσα στη setup_ui
+        self.setCentralWidget(central_widget)
+        
         # Generate log filename with date and time
         timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
         log_filename = f'log/snapshot_{timestamp}.log'
@@ -89,7 +100,7 @@ class VideoWindow(QWidget):
         self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
 
         # Control button
-        self.toggle_button = QPushButton("Εμφάνιση εικόνας", self)
+        self.toggle_button = QPushButton("Εμφάνιση εικόνας test", self)
         self.toggle_button.setStyleSheet("font-size: 16px;")
         self.toggle_button.clicked.connect(self.toggle_show_image)
 
@@ -103,14 +114,55 @@ class VideoWindow(QWidget):
         control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
         control_layout.addWidget(self.name_button, alignment=Qt.AlignmentFlag.AlignCenter)
  
-        main_layout = QVBoxLayout()
-        main_layout.addWidget(self.video_label)
-        main_layout.addLayout(control_layout)
+        self.main_layout = QVBoxLayout()
+        self.main_layout.addWidget(self.video_label)
+        self.main_layout.addLayout(control_layout)
         
+        self.init_menu_bar()
+        #self.setLayout(main_layout)
+    
+    # Main menu bar
+    def init_menu_bar(self):
+        menu_bar = self.menuBar()
 
-        self.setLayout(main_layout)
+        # ----- File Menu -----
+        file_menu = menu_bar.addMenu("Αρχείο")
 
-   
+        open_action = QAction("Άνοιγμα", self)
+        open_action.triggered.connect(self.open_file)
+
+        exit_action = QAction("Έξοδος", self)
+        exit_action.triggered.connect(self.close)
+
+        file_menu.addAction(open_action)
+        file_menu.addSeparator()
+        file_menu.addAction(exit_action)
+
+        # ----- View Menu -----
+        view_menu = menu_bar.addMenu("Προβολή")
+        toggle_lines_action = QAction("Toggle Lines", self, checkable=True)
+        toggle_lines_action.setChecked(True)
+        toggle_lines_action.triggered.connect(self.toggle_lines)
+        view_menu.addAction(toggle_lines_action)
+
+        # ----- Help Menu -----
+        help_menu = menu_bar.addMenu("Βοήθεια")
+        about_action = QAction("About", self)
+        about_action.triggered.connect(self.show_about)
+        help_menu.addAction(about_action)
+    def open_file(self):
+        fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
+        if fname:
+            print(f"Άνοιξες: {fname}")
+            # Εδώ βάλε τον κώδικά σου για άνοιγμα βίντεο
+
+    def toggle_lines(self, checked):
+        print(f"Toggle lines: {'On' if checked else 'Off'}")
+        # Εδώ βάλε έναν έλεγχο για το αν θα ζωγραφίζονται οι γραμμές μεταξύ ανθρώπων
+
+    def show_about(self):
+        QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
+    
     def change_client_name(self):
         self.change_name = True
 
@@ -312,12 +364,14 @@ class VideoWindow(QWidget):
             })))
 
 def main():
+    # TODO sys.argv <- θέλουμε command line args; αλλιώς app = QApplication([])
     app = QApplication(sys.argv)
     # loop = QEventLoop(app)
     # asyncio.set_event_loop(loop)
     window = VideoWindow()
+    # hidden by default
     window.show()
-
+    # event loop (app.exec())
     sys.exit(app.exec())
 
 if __name__ == "__main__":
