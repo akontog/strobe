@@ -13,7 +13,7 @@ import numpy as np
 from PyQt6.QtGui import QAction;
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton, 
-    QVBoxLayout, QFileDialog, QMessageBox)
+    QVBoxLayout, QFileDialog, QMessageBox, QToolBar)
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
 from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
 
@@ -72,10 +72,6 @@ class VideoWindow(QMainWindow):
         # Set up UI
         self.setup_ui()
         
-        central_widget = QWidget()
-        central_widget.setLayout(self.main_layout)  # Δημιουργείται μέσα στη setup_ui
-        self.setCentralWidget(central_widget)
-        
         # Generate log filename with date and time
         timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
         log_filename = f'log/snapshot_{timestamp}.log'
@@ -99,28 +95,33 @@ class VideoWindow(QMainWindow):
         self.video_label.setMouseTracking(True)
         self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
 
-        # Control button
-        self.toggle_button = QPushButton("Εμφάνιση εικόνας test", self)
-        self.toggle_button.setStyleSheet("font-size: 16px;")
-        self.toggle_button.clicked.connect(self.toggle_show_image)
-
-        # Control button
-        self.name_button = QPushButton("Αλλαγή ονόματος", self)
-        self.name_button.setStyleSheet("font-size: 16px;")
-        self.name_button.clicked.connect(self.change_client_name)
     
         # Layouts
-        control_layout = QVBoxLayout()
-        control_layout.addWidget(self.toggle_button, alignment=Qt.AlignmentFlag.AlignCenter)
-        control_layout.addWidget(self.name_button, alignment=Qt.AlignmentFlag.AlignCenter)
- 
+        
         self.main_layout = QVBoxLayout()
         self.main_layout.addWidget(self.video_label)
-        self.main_layout.addLayout(control_layout)
         
+        central_widget = QWidget()
+        central_widget.setLayout(self.main_layout)
+        self.setCentralWidget(central_widget)
+
+        self.init_tool_bar()
         self.init_menu_bar()
         #self.setLayout(main_layout)
     
+    # Toolbar
+    def init_tool_bar(self):
+        toolbar = QToolBar("My main toolbar")
+        self.video_button = QAction("Εμφάνιση εικόνας", self)
+        
+        self.video_button.triggered.connect(self.toggle_show_image)
+        toolbar.addAction(self.video_button)
+        # Control button
+        self.name_button = QAction("Αλλαγή ονόματος", self)
+        
+        self.name_button.triggered.connect(self.change_client_name)
+        toolbar.addAction(self.name_button)
+        self.addToolBar(toolbar)
     # Main menu bar
     def init_menu_bar(self):
         menu_bar = self.menuBar()
@@ -169,9 +170,9 @@ class VideoWindow(QMainWindow):
     def toggle_show_image(self):
         self.show_image = not self.show_image
         if self.show_image:
-            self.toggle_button.setText("Απόκρυψη εικόνας")
+            self.video_button.setText("Απόκρυψη εικόνας")
         else:
-            self.toggle_button.setText("Εμφάνιση εικόνας")
+            self.video_button.setText("Εμφάνιση εικόνας")
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
