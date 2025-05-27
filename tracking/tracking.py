@@ -13,7 +13,7 @@ import numpy as np
 from PyQt6.QtGui import QAction,QIcon;
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton, 
-    QVBoxLayout, QFileDialog, QMessageBox, QToolBar)
+    QVBoxLayout, QFileDialog, QMessageBox, QToolBar,QStackedWidget)
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
 from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
 
@@ -26,7 +26,7 @@ from deep_sort_realtime.deepsort_tracker import DeepSort
 from namedialog import TextInputDialog
 from info import Participant, CustomEncoder
 from centerkalman import CenterKalman
-
+from canvas import CanvasWidget
 
 def get_center(x, y, w, h):
     return x + 0.5 * w, y + 0.5 * h
@@ -103,19 +103,27 @@ class VideoWindow(QMainWindow):
         self.video_label.setMouseTracking(True)
         self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
 
-    
+        # Canvas widget (custom painting)
+        self.canvas_widget = CanvasWidget()
+        self.canvas_widget.setMouseTracking(True)
+        self.canvas_widget.setFixedSize(self.canvas_width, self.canvas_height)
+
+        # Use QStackedWidget to switch between video and canvas
+        self.stack_widget = QStackedWidget()
+        self.stack_widget.addWidget(self.video_label)    # index 0 = video
+        self.stack_widget.addWidget(self.canvas_widget)  # index 1 = canvas
+
         # Layouts
         self.main_layout = QVBoxLayout()
-        self.main_layout.addWidget(self.video_label)
-        
+        self.main_layout.addWidget(self.stack_widget)
+
         central_widget = QWidget()
         central_widget.setLayout(self.main_layout)
         self.setCentralWidget(central_widget)
 
         self.init_tool_bar()
         self.init_menu_bar()
-        #self.setLayout(main_layout)
-    
+        
     # Toolbar
     def init_tool_bar(self):
         toolbar = QToolBar("My main toolbar")
@@ -204,7 +212,7 @@ class VideoWindow(QMainWindow):
         fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
         if fname:
             print(f"Άνοιξες: {fname}")
-            # Εδώ βάλε τον κώδικά σου για άνοιγμα βίντεο
+            # TODO άνοιγμα βίντεο
 
     def toggle_lines(self, checked):
         self.show_lines = checked
@@ -221,7 +229,12 @@ class VideoWindow(QMainWindow):
         self.mode = mode
         for key, action in self.mode_actions.items():
             action.setChecked(key == mode)
+        if mode == "edit":
+            self.stack_widget.setCurrentIndex(1)  # δείχνει καμβά
+        else:
+            self.stack_widget.setCurrentIndex(0)  # δείχνει video
         self.update()
+    
     def paintEvent(self, event):
         painter = QPainter(self)
 
@@ -231,6 +244,7 @@ class VideoWindow(QMainWindow):
                 painter.setPen(QPen(Qt.GlobalColor.blue, 2))
                 painter.drawRect(int(part.x), int(part.y), int(part.w), int(part.h))
                 painter.drawText(int(part.x) + 5, int(part.y) + 15, part.name)
+    
     def toggle_show_image(self):
         self.show_image = not self.show_image
         if self.show_image:

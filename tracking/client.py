@@ -1,11 +1,15 @@
 import sys
-import asyncio
 import json
+
+import websockets
+from qasync import QEventLoop, asyncSlot
+import asyncio
+
 from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLineEdit
 from PyQt6.QtGui import QPainter, QColor
 from PyQt6.QtCore import Qt, QPoint
-from qasync import QEventLoop, asyncSlot
-import websockets
+
+
 
 class ClientCanvas(QWidget):
     def __init__(self):
