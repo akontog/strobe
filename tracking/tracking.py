@@ -10,7 +10,7 @@ from datetime import datetime
 from collections import deque
 import numpy as np
 
-from PyQt6.QtGui import QAction,QIcon;
+from PyQt6.QtGui import QAction,QIcon, QCursor;
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton, 
     QVBoxLayout, QFileDialog, QMessageBox, QToolBar,QStackedWidget)
@@ -51,13 +51,13 @@ class VideoWindow(QMainWindow):
         self.canvas_width = 640
         self.canvas_height = 480
         
-        # To mode στο οποίο δουλεύουμε, 'camera', 'edit'
+        # Working mode 'camera', 'edit'
         self.mode = mode
         # TODO (να δω τι θα το κάνω)
         self.show_image = True
         # Mouse in change name mode
         self.change_name = False
-        # Φαίνονται οι γραμμές μεταξύ των σημείων;
+        # Visible lines
         self.show_lines = True
         # επιλεγμένος συμμετέχοντας
         self.selected_participant = None
@@ -99,9 +99,9 @@ class VideoWindow(QMainWindow):
        
     def setup_ui(self):
         # Video display label
-        self.video_label = QLabel(self)
-        self.video_label.setMouseTracking(True)
-        self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
+        self.video_widget = QLabel(self)
+        self.video_widget.setMouseTracking(True)
+        self.video_widget.setFixedSize(self.canvas_width, self.canvas_height)
 
         # Canvas widget
         self.canvas_widget = CanvasWidget()
@@ -110,7 +110,7 @@ class VideoWindow(QMainWindow):
 
         # Switch between video and canvas
         self.stack_widget = QStackedWidget()
-        self.stack_widget.addWidget(self.video_label)    # index 0 = video
+        self.stack_widget.addWidget(self.video_widget)    # index 0 = video
         self.stack_widget.addWidget(self.canvas_widget)  # index 1 = canvas
 
         # Layouts
@@ -194,7 +194,7 @@ class VideoWindow(QMainWindow):
         self.video_button.triggered.connect(self.toggle_show_image)
         self.toolbar.addAction(self.video_button)
         # Control button
-        self.name_button = QAction(QIcon("icons/user-check.svg"),"Αλλαγή ονόματος", self)
+        self.name_button = QAction(QIcon("icons/user.svg"),"Αλλαγή ονόματος", self)
         self.name_button.setToolTip("Κάνε κλικ για να αλλάξεις το όνομα συμμετέχοντα")
         self.name_button.triggered.connect(self.change_client_name)
         self.toolbar.addAction(self.name_button)
@@ -254,8 +254,15 @@ class VideoWindow(QMainWindow):
         QMessageBox.information(self, "Help", "βοήθεια εφαρμογής")
     
     def change_client_name(self):
-        self.change_name = True
-
+        self.change_name = not self.change_name
+        if self.change_name:
+            self.name_button.setIcon(QIcon("icons/user-check.svg"))
+            self.canvas_widget.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+            self.video_widget.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        else:
+            self.name_button.setIcon(QIcon("icons/user.svg"))
+            self.canvas_widget.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
+            self.video_widget.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
     def set_mode(self, mode):
         self.mode = mode
         for key, action in self.mode_actions.items():
@@ -440,7 +447,7 @@ class VideoWindow(QMainWindow):
 
         # Convert QImage to QPixmap and display
         pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)
-        self.video_label.setPixmap(pixmap)
+        self.video_widget.setPixmap(pixmap)
 
         logging.info(json.dumps(list(particp_dict.values()), cls=CustomEncoder, indent=4))
 
