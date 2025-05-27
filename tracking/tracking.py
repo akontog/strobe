@@ -46,7 +46,7 @@ class VideoWindow(QMainWindow):
     def __init__(self, mode='camera'):
         super().__init__()
         self.setMouseTracking(True)
-        self.setWindowTitle("YOLO11 Object Detection with IDs - PyQt6")
+        self.setWindowTitle("strobe")
        
         self.canvas_width = 640
         self.canvas_height = 480
@@ -55,7 +55,7 @@ class VideoWindow(QMainWindow):
         self.mode = mode
         # TODO (να δω τι θα το κάνω)
         self.show_image = True
-        # Το ποντίκι είναι σε mode αλλαγής ονόματος
+        # Mouse in change name mode
         self.change_name = False
         # Φαίνονται οι γραμμές μεταξύ των σημείων;
         self.show_lines = True
@@ -74,7 +74,7 @@ class VideoWindow(QMainWindow):
         #self.history_dict = {} #deque(maxlen=5) # One queue per participant
 
         # Open webcam
-        #if webcam:
+        #if mode=='camera':
         self.cap = cv2.VideoCapture(0)
 
         # Set up UI
@@ -103,12 +103,12 @@ class VideoWindow(QMainWindow):
         self.video_label.setMouseTracking(True)
         self.video_label.setFixedSize(self.canvas_width, self.canvas_height)
 
-        # Canvas widget (custom painting)
+        # Canvas widget
         self.canvas_widget = CanvasWidget()
         self.canvas_widget.setMouseTracking(True)
         self.canvas_widget.setFixedSize(self.canvas_width, self.canvas_height)
 
-        # Use QStackedWidget to switch between video and canvas
+        # Switch between video and canvas
         self.stack_widget = QStackedWidget()
         self.stack_widget.addWidget(self.video_label)    # index 0 = video
         self.stack_widget.addWidget(self.canvas_widget)  # index 1 = canvas
@@ -117,17 +117,60 @@ class VideoWindow(QMainWindow):
         self.main_layout = QVBoxLayout()
         self.main_layout.addWidget(self.stack_widget)
 
-        central_widget = QWidget()
-        central_widget.setLayout(self.main_layout)
-        self.setCentralWidget(central_widget)
-
+        self.central_widget = QWidget()
+        self.central_widget.setLayout(self.main_layout)
+        self.setCentralWidget(self.central_widget)
+        self.init_actions()
         self.init_tool_bar()
         self.init_menu_bar()
+    
+    # init actions and shortcuts
+    def init_actions(self):
+        self.open_action = QAction("Open", self)
+        self.open_action.setShortcut("Ctrl+O")
+        self.open_action.triggered.connect(self.open_file)
+        self.addAction(self.open_action)
+
+        self.exit_action = QAction("Exit", self)
+        self.exit_action.setShortcut("Ctrl+X")
+        self.exit_action.triggered.connect(self.close)
+        self.addAction(self.exit_action)
         
+        self.toggle_lines_action = QAction("Toggle Lines", self, checkable=True)
+        self.toggle_lines_action.setShortcut("Ctrl+L")
+        self.toggle_lines_action.setChecked(True)
+        self.toggle_lines_action.triggered.connect(self.toggle_lines)
+        self.addAction(self.toggle_lines_action)
+        
+
+        self.fullscreen_action = QAction("Toggle Fullscreen", self)
+        self.fullscreen_action.setShortcut("F11")
+        self.fullscreen_action.triggered.connect(self.toggle_fullscreen)
+        self.addAction(self.fullscreen_action)
+
+        self.camera_mode_action = QAction("Camera Mode", self, checkable=True)
+        self.camera_mode_action.setShortcut("Ctrl+C")
+        self.edit_mode_action = QAction("Edit Mode", self, checkable=True)
+        self.edit_mode_action.setShortcut("Ctrl+E")
+        if self.mode=='camera':
+            self.camera_mode_action.setChecked(True)
+        elif self.mode=='edit':
+            self.edit_mode_action.setChecked(True)
+        self.camera_mode_action.triggered.connect(lambda: self.set_mode('camera'))
+        self.edit_mode_action.triggered.connect(lambda: self.set_mode('edit'))
+        self.mode_actions = {'camera': self.camera_mode_action, 'edit': self.edit_mode_action}
+
+
+        self.help_action = QAction("Βοήθεια", self)
+        self.help_action.setShortcut("F1")
+        self.help_action.triggered.connect(self.show_help)
+
+        self.about_action = QAction("About", self)
+        self.about_action.triggered.connect(self.show_about)
     # Toolbar
     def init_tool_bar(self):
-        toolbar = QToolBar("My main toolbar")
-        toolbar.setStyleSheet("""
+        self.toolbar = QToolBar("Main toolbar")
+        self.toolbar.setStyleSheet("""
                 QToolBar {
                     background-color: #f0f0f0;      /* Χρώμα φόντου */
                     spacing: 10px;                  /* Απόσταση μεταξύ κουμπιών */
@@ -149,64 +192,41 @@ class VideoWindow(QMainWindow):
             self.video_button = QAction(QIcon("icons/video.svg"),"Εμφάνιση εικόνας", self)
             self.video_button.setToolTip("Εμφάνιση εικόνας")
         self.video_button.triggered.connect(self.toggle_show_image)
-        toolbar.addAction(self.video_button)
+        self.toolbar.addAction(self.video_button)
         # Control button
         self.name_button = QAction(QIcon("icons/user-check.svg"),"Αλλαγή ονόματος", self)
         self.name_button.setToolTip("Κάνε κλικ για να αλλάξεις το όνομα συμμετέχοντα")
         self.name_button.triggered.connect(self.change_client_name)
-        toolbar.addAction(self.name_button)
-        self.addToolBar(toolbar)
+        self.toolbar.addAction(self.name_button)
+        self.addToolBar(self.toolbar)
     # Main menu bar
     def init_menu_bar(self):
         menu_bar = self.menuBar()
 
         # ----- File Menu -----
         file_menu = menu_bar.addMenu("Αρχείο")
-
-        open_action = QAction("Άνοιγμα", self)
-        open_action.triggered.connect(self.open_file)
-
-        exit_action = QAction("Έξοδος", self)
-        exit_action.triggered.connect(self.close)
-
-        file_menu.addAction(open_action)
+        file_menu.addAction(self.open_action)
         file_menu.addSeparator()
-        file_menu.addAction(exit_action)
+        file_menu.addAction(self.exit_action)
+        
 
         # ----- View Menu -----
         view_menu = menu_bar.addMenu("Προβολή")
-        toggle_lines_action = QAction("Toggle Lines", self, checkable=True)
-        toggle_lines_action.setChecked(True)
-        toggle_lines_action.triggered.connect(self.toggle_lines)
-        view_menu.addAction(toggle_lines_action)
+        view_menu.addAction(self.toggle_lines_action)
+        view_menu.addAction(self.fullscreen_action)
+
 
         # ----- Mode Menu -----
         mode_menu = menu_bar.addMenu("Λειτουργία")
+        mode_menu.addAction(self.camera_mode_action)
+        mode_menu.addAction(self.edit_mode_action)
 
-        camera_mode_action = QAction("Camera Mode", self, checkable=True)
-        edit_mode_action = QAction("Edit Mode", self, checkable=True)
-        if self.mode=='camera':
-            camera_mode_action.setChecked(True)
-        elif self.mode=='edit':
-            edit_mode_action.setChecked(True)
-        camera_mode_action.triggered.connect(lambda: self.set_mode('camera'))
-        edit_mode_action.triggered.connect(lambda: self.set_mode('edit'))
-
-        mode_menu.addAction(camera_mode_action)
-        mode_menu.addAction(edit_mode_action)
-
-        self.mode_actions = {'camera': camera_mode_action, 'edit': edit_mode_action}
+        
 
         # ----- Help Menu -----
         help_menu = menu_bar.addMenu("Βοήθεια")
-
-        help_action = QAction("Βοήθεια", self)
-        help_action.triggered.connect(self.show_help)
-        help_menu.addAction(help_action)
-
-        about_action = QAction("About", self)
-        about_action.triggered.connect(self.show_about)
-        help_menu.addAction(about_action)
+        help_menu.addAction(self.help_action)
+        help_menu.addAction(self.about_action)
 
     def open_file(self):
         fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
@@ -216,7 +236,18 @@ class VideoWindow(QMainWindow):
 
     def toggle_lines(self, checked):
         self.show_lines = checked
-
+    def toggle_fullscreen(self):
+        print('full')
+        if self.isFullScreen():
+            self.menuBar().show()
+            self.tool_bar.show()
+            self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
+            self.showFullScreen()
+        else:
+            self.menuBar().hide()
+            self.toolbar.hide()
+            self.setWindowFlags(Qt.WindowType.Window)
+            self.showNormal()
     def show_about(self):
         QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
     def show_help(self):
@@ -230,20 +261,12 @@ class VideoWindow(QMainWindow):
         for key, action in self.mode_actions.items():
             action.setChecked(key == mode)
         if mode == "edit":
-            self.stack_widget.setCurrentIndex(1)  # δείχνει καμβά
+            self.stack_widget.setCurrentIndex(1)  # shows canvas
         else:
-            self.stack_widget.setCurrentIndex(0)  # δείχνει video
+            self.stack_widget.setCurrentIndex(0)  # shows video
         self.update()
     
-    def paintEvent(self, event):
-        painter = QPainter(self)
-
-        if self.mode == 'edit':
-            painter.fillRect(self.rect(), QColor(240, 240, 240))
-            for part in particp_dict.values():
-                painter.setPen(QPen(Qt.GlobalColor.blue, 2))
-                painter.drawRect(int(part.x), int(part.y), int(part.w), int(part.h))
-                painter.drawText(int(part.x) + 5, int(part.y) + 15, part.name)
+    
     
     def toggle_show_image(self):
         self.show_image = not self.show_image
@@ -272,17 +295,7 @@ class VideoWindow(QMainWindow):
                 self.change_name = False
 
             self.update()  # Trigger repaint if needed
-        if self.mode == 'edit':
-            pos = event.position().toPoint()
-            for pid, part in particp_dict.items():
-                if self.is_in(pos, part.x, part.y, part.w, part.h):
-                    self.selected_participant = part
-                    self.drag_offset = pos - QPoint(int(part.x), int(part.y))
-                    return
-            # Αν δε βρέθηκε, πρόσθεσε νέο
-            new_id = str(max([int(k) for k in particp_dict.keys()] + [0]) + 1)
-            particp_dict[new_id] = Participant(int(pos.x()), int(pos.y()))
-            self.update()
+        
     # def eventFilter(self, source, event):
     #     print(event)
     #     return super().eventFilter(source, event)
@@ -296,13 +309,11 @@ class VideoWindow(QMainWindow):
                     part.highlighted = True
                 else: 
                     part.highlighted = False
-        if self.mode == 'edit' and self.selected_participant:
-            self.selected_participant.x = pos.x() - self.drag_offset.x()
-            self.selected_participant.y = pos.y() - self.drag_offset.y()
-            self.update()
+        
     def mouseReleaseEvent(self, event):
-        if self.mode == 'edit':
-            self.selected_participant = None
+        pass
+    
+    
     def is_in(self, pos, x, y, w, h):
         return pos.x() > x - w /2 and pos.x() < x + w / 2 and pos.y() > y - h / 2 and pos.y() < y + h / 2
 

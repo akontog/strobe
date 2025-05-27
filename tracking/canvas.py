@@ -19,9 +19,9 @@ class CanvasWidget(QWidget):
 
         for part in self.particp_dict.values():
             painter.setBrush(QColor(100, 200, 250, 180))
-            painter.setPen(QColor('black'))
+            painter.setPen(QPen(Qt.GlobalColor.blue, 2))
             painter.drawRect(int(part.x), int(part.y), int(part.w), int(part.h))
-
+            painter.drawText(int(part.x) + 5, int(part.y) + 15, part.name)
     def mousePressEvent(self, event):
         pos = event.pos()
         for pid, part in self.particp_dict.items():
