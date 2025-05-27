@@ -10,10 +10,9 @@ from datetime import datetime
 from collections import deque
 import numpy as np
 
-from PyQt6.QtGui import QAction,QIcon, QCursor;
-from PyQt6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QLabel, QPushButton, 
-    QVBoxLayout, QFileDialog, QMessageBox, QToolBar,QStackedWidget)
+from PyQt6.QtGui import QAction,QIcon
+from PyQt6.QtWidgets import ( QApplication, QMainWindow, QWidget,
+    QVBoxLayout, QFileDialog, QToolBar,QStackedWidget, QMessageBox)
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
 from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
 
@@ -26,7 +25,7 @@ from deep_sort_realtime.deepsort_tracker import DeepSort
 from namedialog import TextInputDialog
 from info import Participant, CustomEncoder
 from centerkalman import CenterKalman
-from canvas import CanvasWidget
+from canvas import CanvasWidget, CameraWidget
 
 def get_center(x, y, w, h):
     return x + 0.5 * w, y + 0.5 * h
@@ -42,8 +41,8 @@ class NetUpdateEvent(QEvent):
         self.text = text
 
 # Main GUI Class
-class VideoWindow(QMainWindow):
-    def __init__(self, mode='camera'):
+class MainWindow(QMainWindow):
+    def __init__(self, mode='edit'):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle("strobe")
@@ -55,12 +54,10 @@ class VideoWindow(QMainWindow):
         self.mode = mode
         # TODO (να δω τι θα το κάνω)
         self.show_image = True
-        # Mouse in change name mode
-        self.change_name = False
+        
         # Visible lines
         self.show_lines = True
-        # επιλεγμένος συμμετέχοντας
-        self.selected_participant = None
+        
         # Load YOLO model
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
@@ -98,24 +95,22 @@ class VideoWindow(QMainWindow):
         self.timer.start(40)
        
     def setup_ui(self):
-        # Video display label
-        self.video_widget = QLabel(self)
-        self.video_widget.setMouseTracking(True)
-        self.video_widget.setFixedSize(self.canvas_width, self.canvas_height)
-
-        # Canvas widget
-        self.canvas_widget = CanvasWidget()
-        self.canvas_widget.setMouseTracking(True)
-        self.canvas_widget.setFixedSize(self.canvas_width, self.canvas_height)
-
-        # Switch between video and canvas
+        # Video display label and edit label
+        self.canvases = [CameraWidget(self),CanvasWidget(self)]
         self.stack_widget = QStackedWidget()
-        self.stack_widget.addWidget(self.video_widget)    # index 0 = video
-        self.stack_widget.addWidget(self.canvas_widget)  # index 1 = canvas
+        
+        for canvas in self.canvases:
+            canvas.setFixedSize(self.canvas_width, self.canvas_height)
+            self.stack_widget.addWidget(canvas)
 
         # Layouts
         self.main_layout = QVBoxLayout()
         self.main_layout.addWidget(self.stack_widget)
+
+        if self.mode == "edit":
+            self.stack_widget.setCurrentIndex(1)  # shows canvas
+        else:
+            self.stack_widget.setCurrentIndex(0)  # shows video
 
         self.central_widget = QWidget()
         self.central_widget.setLayout(self.main_layout)
@@ -196,7 +191,8 @@ class VideoWindow(QMainWindow):
         # Control button
         self.name_button = QAction(QIcon("icons/user.svg"),"Αλλαγή ονόματος", self)
         self.name_button.setToolTip("Κάνε κλικ για να αλλάξεις το όνομα συμμετέχοντα")
-        self.name_button.triggered.connect(self.change_client_name)
+        for canvas in self.canvases:
+            self.name_button.triggered.connect(canvas.change_client_name)
         self.toolbar.addAction(self.name_button)
         self.addToolBar(self.toolbar)
     # Main menu bar
@@ -253,16 +249,7 @@ class VideoWindow(QMainWindow):
     def show_help(self):
         QMessageBox.information(self, "Help", "βοήθεια εφαρμογής")
     
-    def change_client_name(self):
-        self.change_name = not self.change_name
-        if self.change_name:
-            self.name_button.setIcon(QIcon("icons/user-check.svg"))
-            self.canvas_widget.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-            self.video_widget.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        else:
-            self.name_button.setIcon(QIcon("icons/user.svg"))
-            self.canvas_widget.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
-            self.video_widget.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
+    
     def set_mode(self, mode):
         self.mode = mode
         for key, action in self.mode_actions.items():
@@ -287,43 +274,8 @@ class VideoWindow(QMainWindow):
             self.video_button.setIcon(QIcon("icons/video.svg"))
 
 
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            pos = event.position().toPoint()  # Qt6 uses event.position()
-#            print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
-   
-            if (self.change_name):
-                for part in particp_dict.values():
-                    if self.is_in(pos, part.x, part.y, part.w, part.h):
-                        dialog = TextInputDialog()
-                        if dialog.exec():  # .exec() shows the modal dialog
-                            part.name = dialog.get_text()
-                        part.highlighted = False # Not good but working...
-                self.change_name = False
-
-            self.update()  # Trigger repaint if needed
-        
-    # def eventFilter(self, source, event):
-    #     print(event)
-    #     return super().eventFilter(source, event)
-
-    def mouseMoveEvent(self, event):
-        pos = event.position().toPoint()  # Qt6 uses event.position()
-#        print("move event:" + str(pos.x()), str(pos.y()))
-        if (self.change_name):
-            for part in particp_dict.values():
-                if self.is_in(pos, part.x, part.y, part.w, part.h):
-                    part.highlighted = True
-                else: 
-                    part.highlighted = False
-        
-    def mouseReleaseEvent(self, event):
-        pass
     
-    
-    def is_in(self, pos, x, y, w, h):
-        return pos.x() > x - w /2 and pos.x() < x + w / 2 and pos.y() > y - h / 2 and pos.y() < y + h / 2
-
+       
     def detect_and_display(self):
         ret, initial_frame = self.cap.read()
         if not ret:
@@ -447,7 +399,7 @@ class VideoWindow(QMainWindow):
 
         # Convert QImage to QPixmap and display
         pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)
-        self.video_widget.setPixmap(pixmap)
+        self.canvases[0].setPixmap(pixmap)
 
         logging.info(json.dumps(list(particp_dict.values()), cls=CustomEncoder, indent=4))
 
@@ -487,7 +439,7 @@ def main():
     app = QApplication(sys.argv)
     # loop = QEventLoop(app)
     # asyncio.set_event_loop(loop)
-    window = VideoWindow()
+    window = MainWindow()
     # hidden by default
     window.show()
     # event loop (app.exec())

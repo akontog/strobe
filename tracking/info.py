@@ -12,7 +12,7 @@ class Point:
         self.highlighted = False
 
 class Participant (Point):
-    def __init__(self, x, y, id=-1, name='unnamed', w=100, h=80):
+    def __init__(self, x, y, id=-1, name='unnamed', w=40, h=40):
         super().__init__(id, name, x, y)
         self.w = w
         self.h = h
