@@ -43,16 +43,24 @@ class NetUpdateEvent(QEvent):
 
 # Main GUI Class
 class VideoWindow(QMainWindow):
-    def __init__(self, webcam=False):
+    def __init__(self, mode='camera'):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle("YOLO11 Object Detection with IDs - PyQt6")
        
         self.canvas_width = 640
         self.canvas_height = 480
-        self.show_image = False
+        
+        # To mode στο οποίο δουλεύουμε, 'camera', 'edit'
+        self.mode = mode
+        # TODO (να δω τι θα το κάνω)
+        self.show_image = True
+        # Το ποντίκι είναι σε mode αλλαγής ονόματος
         self.change_name = False
-
+        # Φαίνονται οι γραμμές μεταξύ των σημείων;
+        self.show_lines = True
+        # επιλεγμένος συμμετέχοντας
+        self.selected_participant = None
         # Load YOLO model
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
@@ -97,7 +105,6 @@ class VideoWindow(QMainWindow):
 
     
         # Layouts
-        
         self.main_layout = QVBoxLayout()
         self.main_layout.addWidget(self.video_label)
         
@@ -127,13 +134,17 @@ class VideoWindow(QMainWindow):
                     background-color: #d0d0d0;
                 }
             """)
-        self.video_button = QAction(QIcon("icons/video-off.svg"),"Εμφάνιση εικόνας", self)
-        self.video_button.setToolTip("Εμφάνιση εικόνας")
+        if self.show_image:
+            self.video_button = QAction(QIcon("icons/video-off.svg"),"Απόκρυψη εικόνας", self)
+            self.video_button.setToolTip("Απόκρυψη εικόνας")
+        else:
+            self.video_button = QAction(QIcon("icons/video.svg"),"Εμφάνιση εικόνας", self)
+            self.video_button.setToolTip("Εμφάνιση εικόνας")
         self.video_button.triggered.connect(self.toggle_show_image)
         toolbar.addAction(self.video_button)
         # Control button
         self.name_button = QAction(QIcon("icons/user-check.svg"),"Αλλαγή ονόματος", self)
-        
+        self.name_button.setToolTip("Κάνε κλικ για να αλλάξεις το όνομα συμμετέχοντα")
         self.name_button.triggered.connect(self.change_client_name)
         toolbar.addAction(self.name_button)
         self.addToolBar(toolbar)
@@ -161,11 +172,34 @@ class VideoWindow(QMainWindow):
         toggle_lines_action.triggered.connect(self.toggle_lines)
         view_menu.addAction(toggle_lines_action)
 
+        # ----- Mode Menu -----
+        mode_menu = menu_bar.addMenu("Λειτουργία")
+
+        camera_mode_action = QAction("Camera Mode", self, checkable=True)
+        edit_mode_action = QAction("Edit Mode", self, checkable=True)
+        if self.mode=='camera':
+            camera_mode_action.setChecked(True)
+        elif self.mode=='edit':
+            edit_mode_action.setChecked(True)
+        camera_mode_action.triggered.connect(lambda: self.set_mode('camera'))
+        edit_mode_action.triggered.connect(lambda: self.set_mode('edit'))
+
+        mode_menu.addAction(camera_mode_action)
+        mode_menu.addAction(edit_mode_action)
+
+        self.mode_actions = {'camera': camera_mode_action, 'edit': edit_mode_action}
+
         # ----- Help Menu -----
         help_menu = menu_bar.addMenu("Βοήθεια")
+
+        help_action = QAction("Βοήθεια", self)
+        help_action.triggered.connect(self.show_help)
+        help_menu.addAction(help_action)
+
         about_action = QAction("About", self)
         about_action.triggered.connect(self.show_about)
         help_menu.addAction(about_action)
+
     def open_file(self):
         fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
         if fname:
@@ -173,15 +207,30 @@ class VideoWindow(QMainWindow):
             # Εδώ βάλε τον κώδικά σου για άνοιγμα βίντεο
 
     def toggle_lines(self, checked):
-        print(f"Toggle lines: {'On' if checked else 'Off'}")
-        # Εδώ βάλε έναν έλεγχο για το αν θα ζωγραφίζονται οι γραμμές μεταξύ ανθρώπων
+        self.show_lines = checked
 
     def show_about(self):
         QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
+    def show_help(self):
+        QMessageBox.information(self, "Help", "βοήθεια εφαρμογής")
     
     def change_client_name(self):
         self.change_name = True
 
+    def set_mode(self, mode):
+        self.mode = mode
+        for key, action in self.mode_actions.items():
+            action.setChecked(key == mode)
+        self.update()
+    def paintEvent(self, event):
+        painter = QPainter(self)
+
+        if self.mode == 'edit':
+            painter.fillRect(self.rect(), QColor(240, 240, 240))
+            for part in particp_dict.values():
+                painter.setPen(QPen(Qt.GlobalColor.blue, 2))
+                painter.drawRect(int(part.x), int(part.y), int(part.w), int(part.h))
+                painter.drawText(int(part.x) + 5, int(part.y) + 15, part.name)
     def toggle_show_image(self):
         self.show_image = not self.show_image
         if self.show_image:
@@ -209,7 +258,17 @@ class VideoWindow(QMainWindow):
                 self.change_name = False
 
             self.update()  # Trigger repaint if needed
-
+        if self.mode == 'edit':
+            pos = event.position().toPoint()
+            for pid, part in particp_dict.items():
+                if self.is_in(pos, part.x, part.y, part.w, part.h):
+                    self.selected_participant = part
+                    self.drag_offset = pos - QPoint(int(part.x), int(part.y))
+                    return
+            # Αν δε βρέθηκε, πρόσθεσε νέο
+            new_id = str(max([int(k) for k in particp_dict.keys()] + [0]) + 1)
+            particp_dict[new_id] = Participant(int(pos.x()), int(pos.y()))
+            self.update()
     # def eventFilter(self, source, event):
     #     print(event)
     #     return super().eventFilter(source, event)
@@ -223,7 +282,13 @@ class VideoWindow(QMainWindow):
                     part.highlighted = True
                 else: 
                     part.highlighted = False
-
+        if self.mode == 'edit' and self.selected_participant:
+            self.selected_participant.x = pos.x() - self.drag_offset.x()
+            self.selected_participant.y = pos.y() - self.drag_offset.y()
+            self.update()
+    def mouseReleaseEvent(self, event):
+        if self.mode == 'edit':
+            self.selected_participant = None
     def is_in(self, pos, x, y, w, h):
         return pos.x() > x - w /2 and pos.x() < x + w / 2 and pos.y() > y - h / 2 and pos.y() < y + h / 2
 
@@ -295,7 +360,7 @@ class VideoWindow(QMainWindow):
 
 
             if track_id not in particp_dict:
-                participant = Participant(track_id, track_id, xx, yy, w, h)
+                participant = Participant(xx, yy, track_id, track_id,  w, h)
                 particp_dict[track_id] = participant
                 
             else :
@@ -340,10 +405,11 @@ class VideoWindow(QMainWindow):
             painter.setPen(QPen(Qt.GlobalColor.green, 2))
 
         # Draw lines (outside the tracking loop is better...)
-        for pp in itertools.combinations(particp_dict.values(), 2):
-            p1 = QPoint(int(pp[0].x), int(pp[0].y))
-            p2 = QPoint(int(pp[1].x), int(pp[1].y))
-            painter.drawLine(p1,p2)
+        if self.show_lines:
+            for pp in itertools.combinations(particp_dict.values(), 2):
+                p1 = QPoint(int(pp[0].x), int(pp[0].y))
+                p2 = QPoint(int(pp[1].x), int(pp[1].y))
+                painter.drawLine(p1,p2)
 
         painter.end()
 

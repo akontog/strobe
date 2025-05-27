@@ -12,11 +12,14 @@ class Point:
         self.highlighted = False
 
 class Participant (Point):
-    def __init__(self, id, name, x, y, w, h):
+    nextid = 0
+    def __init__(self, x, y, id=-1, name='unnamed', w=100, h=80):
         super().__init__(id, name, x, y)
         self.w = w
         self.h = h
-    
+    #def __init__(self, x, y, w=100, h=80):
+    #    super().__init__(nextid, str(nextid), x, y)
+    #    nextid+=1
 class Triangle(Shape):
     def __init__(self, p1, p2, p3):
         self.p1 = p1
