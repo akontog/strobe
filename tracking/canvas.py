@@ -13,33 +13,21 @@ class MyWidget(QLabel):
         self.particp_dict = particp_dict
         self.setMouseTracking(True)
         self.selected_participant = None
-        # Mouse in change name mode
-        self.change_name = False
-    def change_client_name(self):
-        self.change_name = not self.change_name
-        if self.change_name:
-            self.mainwindow.name_button.setIcon(QIcon("icons/user-check.svg"))
-            #for canvas in self.mainwindow.canvases:
-            #    canvas.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        else:
-            self.mainwindow.name_button.setIcon(QIcon("icons/user.svg"))
-            #for canvas in self.mainwindow.canvases:
-            #    canvas.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
+    
     
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint()  # Qt6 uses event.position()
             print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
-            print(f"{self.change_name=}")
+            print(f"{self.mainwindow.settings['edit_mode']=}")
    
-            if (self.change_name):
-                for part in self.particp_dict.values():
+            if (self.mainwindow.settings['edit_mode']=='participant'):
+                for part in list(self.particp_dict.values()):
                     if part.is_in(pos):
                         dialog = TextInputDialog()
                         if dialog.exec():  # .exec() shows the modal dialog
                             part.name = dialog.get_text()
                         part.highlighted = False # Not good but working...
-                self.change_name = False
 
             self.update()  # Trigger repaint if needed        
 
@@ -56,8 +44,8 @@ class CameraWidget(MyWidget):
         #pos = event.position().toPoint()  # Qt6 uses event.position()
         pos = event.pos()
 #        print("move event:" + str(pos.x()), str(pos.y()))
-        if (self.change_name):
-            for part in self.particp_dict.values():
+        if (self.mainwindow.settings['edit_mode']=='participant'):
+            for part in list(self.particp_dict.values()):
                 if part.is_in(pos):
                     part.highlighted = True
                 else: 
@@ -77,7 +65,7 @@ class CanvasWidget(MyWidget):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(240, 240, 240))  # Light gray
 
-        for part in self.particp_dict.values():
+        for part in list(self.particp_dict.values()):
             painter.setBrush(QColor(100, 200, 250, 180))
             painter.setPen(QPen(Qt.GlobalColor.blue, 2))
             painter.drawRect(int(part.x), int(part.y), int(part.w), int(part.h))
@@ -86,9 +74,9 @@ class CanvasWidget(MyWidget):
 
     def mousePressEvent(self, event):
         pos = event.pos()
-        print('self.change_name:',self.change_name)
-        if (self.change_name):
-            for part in self.particp_dict.values():
+        print('self.mainwindow.edit_mode:',self.mainwindow.settings['edit_mode'])
+        if (self.mainwindow.settings['edit_mode']=='participant'):
+            for part in list(self.particp_dict.values()):
                 print(pos,part.x,part.y)
                 if part.is_in(pos):
                     
@@ -96,7 +84,6 @@ class CanvasWidget(MyWidget):
                     if dialog.exec():  # .exec() shows the modal dialog
                         part.name = dialog.get_text()
                     part.highlighted = False # Not good but working...
-            self.change_name = False
         else:
             for pid, part in self.particp_dict.items():
                 rect = QRect(int(part.x), int(part.y), int(part.w), int(part.h))
@@ -113,9 +100,9 @@ class CanvasWidget(MyWidget):
 
     def mouseMoveEvent(self, event):
         pos = event.pos()
-        if (self.change_name):
+        if self.mainwindow.settings['edit_mode']=='participant':
             #print("change name move")
-            for part in self.particp_dict.values():
+            for part in list(self.particp_dict.values()):
                 if part.is_in(pos):
                     part.highlighted = True
                 else: 

@@ -10,7 +10,7 @@ from datetime import datetime
 from collections import deque
 import numpy as np
 
-from PyQt6.QtGui import QAction,QIcon
+from PyQt6.QtGui import QAction,QIcon,QCursor
 from PyQt6.QtWidgets import ( QApplication, QMainWindow, QWidget,
     QVBoxLayout, QFileDialog, QToolBar,QStackedWidget, QMessageBox)
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
@@ -42,22 +42,20 @@ class NetUpdateEvent(QEvent):
 
 # Main GUI Class
 class MainWindow(QMainWindow):
-    def __init__(self, mode='edit'):
+    def __init__(self, working='edit',edit='move'):
         super().__init__()
         self.setMouseTracking(True)
-        self.setWindowTitle("strobe")
+        self.setWindowTitle('strobe')
        
         self.canvas_width = 640
         self.canvas_height = 480
         
-        # Working mode 'camera', 'edit'
-        self.mode = mode
-        # TODO (να δω τι θα το κάνω)
-        self.show_image = True
-        
-        # Visible lines
-        self.show_lines = True
-        
+        self.settings = {
+            'working_view': working, # Working view 'camera', 'edit'
+            'edit_mode': edit, # Edit mode 'move', 'participant'
+            'visible_image': True, # TODO (να δω τι θα το κάνω)
+            'visible_connections': True, # Visible, non visible connections
+        }
         # Load YOLO model
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
@@ -93,7 +91,7 @@ class MainWindow(QMainWindow):
         self.timer = QTimer()
         self.timer.timeout.connect(self.detect_and_display)
         self.timer.start(40)
-       
+    #### Gui ####
     def setup_ui(self):
         # Video display label and edit label
         self.canvases = [CameraWidget(self),CanvasWidget(self)]
@@ -107,7 +105,7 @@ class MainWindow(QMainWindow):
         self.main_layout = QVBoxLayout()
         self.main_layout.addWidget(self.stack_widget)
 
-        if self.mode == "edit":
+        if self.settings['working_view'] == "edit":
             self.stack_widget.setCurrentIndex(1)  # shows canvas
         else:
             self.stack_widget.setCurrentIndex(0)  # shows video
@@ -121,9 +119,10 @@ class MainWindow(QMainWindow):
     
     # init actions and shortcuts
     def init_actions(self):
+        # ----- File Menu Actions -----
         self.open_action = QAction("Open", self)
         self.open_action.setShortcut("Ctrl+O")
-        self.open_action.triggered.connect(self.open_file)
+        self.open_action.triggered.connect(self.action_open_file)
         self.addAction(self.open_action)
 
         self.exit_action = QAction("Exit", self)
@@ -131,31 +130,50 @@ class MainWindow(QMainWindow):
         self.exit_action.triggered.connect(self.close)
         self.addAction(self.exit_action)
         
+         # ----- Edit Menu Actions -----
+        self.edit_move_action = QAction("Move", self, checkable=True)
+        self.edit_move_action.setShortcut("Ctrl+M")
+        self.edit_move_action.triggered.connect(lambda: self.action_edit_mode('move'))
+        self.addAction(self.edit_move_action)
+        
+        self.edit_participants_action = QAction("Edit Participant", self, checkable=True)
+        self.edit_participants_action.setShortcut("Ctrl+P")
+        self.edit_participants_action.triggered.connect(lambda: self.action_edit_mode('participant'))
+        self.addAction(self.edit_participants_action)
+        if self.settings['edit_mode']=='move':
+            self.edit_move_action.setChecked(True)
+        elif self.settings['edit_mode']=='participant':
+            self.edit_participants_action.setChecked(True)
+        self.edit_actions = {'move': self.edit_move_action, 'participant': self.edit_participants_action}
+
+        # ----- View Menu Actions-----
         self.toggle_lines_action = QAction("Toggle Lines", self, checkable=True)
         self.toggle_lines_action.setShortcut("Ctrl+L")
         self.toggle_lines_action.setChecked(True)
-        self.toggle_lines_action.triggered.connect(self.toggle_lines)
+        self.toggle_lines_action.triggered.connect(self.action_toggle_lines)
         self.addAction(self.toggle_lines_action)
         
 
         self.fullscreen_action = QAction("Toggle Fullscreen", self)
         self.fullscreen_action.setShortcut("F11")
-        self.fullscreen_action.triggered.connect(self.toggle_fullscreen)
+        self.fullscreen_action.triggered.connect(self.action_toggle_fullscreen)
         self.addAction(self.fullscreen_action)
 
-        self.camera_mode_action = QAction("Camera Mode", self, checkable=True)
-        self.camera_mode_action.setShortcut("Ctrl+C")
-        self.edit_mode_action = QAction("Edit Mode", self, checkable=True)
-        self.edit_mode_action.setShortcut("Ctrl+E")
-        if self.mode=='camera':
-            self.camera_mode_action.setChecked(True)
-        elif self.mode=='edit':
-            self.edit_mode_action.setChecked(True)
-        self.camera_mode_action.triggered.connect(lambda: self.set_mode('camera'))
-        self.edit_mode_action.triggered.connect(lambda: self.set_mode('edit'))
-        self.mode_actions = {'camera': self.camera_mode_action, 'edit': self.edit_mode_action}
+        self.camera_view_action = QAction("Camera Window", self, checkable=True)
+        self.camera_view_action.setShortcut("Ctrl+C")
+        self.camera_view_action.triggered.connect(lambda: self.action_set_view('camera'))
+        self.edit_view_action = QAction("Edit Window", self, checkable=True)
+        self.edit_view_action.triggered.connect(lambda: self.action_set_view('edit'))
+        self.edit_view_action.setShortcut("Ctrl+E")
+        if self.settings['working_view']=='camera':
+            self.camera_view_action.setChecked(True)
+        elif self.settings['working_view']=='edit':
+            self.edit_view_action.setChecked(True)
+        self.view_actions = {'camera': self.camera_view_action, 'edit': self.edit_view_action}
+        
+        
 
-
+        # ----- Help Menu Actions -----
         self.help_action = QAction("Βοήθεια", self)
         self.help_action.setShortcut("F1")
         self.help_action.triggered.connect(self.show_help)
@@ -180,20 +198,20 @@ class MainWindow(QMainWindow):
                     background-color: #d0d0d0;
                 }
             """)
-        if self.show_image:
+        if self.settings['visible_image']:
             self.video_button = QAction(QIcon("icons/video-off.svg"),"Απόκρυψη εικόνας", self)
             self.video_button.setToolTip("Απόκρυψη εικόνας")
         else:
             self.video_button = QAction(QIcon("icons/video.svg"),"Εμφάνιση εικόνας", self)
             self.video_button.setToolTip("Εμφάνιση εικόνας")
-        self.video_button.triggered.connect(self.toggle_show_image)
+        self.video_button.triggered.connect(self.action_toggle_show_image)
         self.toolbar.addAction(self.video_button)
-        # Control button
-        self.name_button = QAction(QIcon("icons/user.svg"),"Αλλαγή ονόματος", self)
-        self.name_button.setToolTip("Κάνε κλικ για να αλλάξεις το όνομα συμμετέχοντα")
-        for canvas in self.canvases:
-            self.name_button.triggered.connect(canvas.change_client_name)
-        self.toolbar.addAction(self.name_button)
+
+        #self.name_button = QAction(QIcon("icons/user.svg"),"Αλλαγή ονόματος", self)
+        #self.name_button.setToolTip("Κάνε κλικ για να αλλάξεις το όνομα συμμετέχοντα")
+        #self.toolbar.addAction(self.name_button)
+
+        #view_menu.addAction(self.fullscreen_action)
         self.addToolBar(self.toolbar)
     # Main menu bar
     def init_menu_bar(self):
@@ -205,34 +223,36 @@ class MainWindow(QMainWindow):
         file_menu.addSeparator()
         file_menu.addAction(self.exit_action)
         
-
+        # ----- Edit Menu -----
+        edit_menu = menu_bar.addMenu("Επεξεργασία")
+        edit_menu.addAction(self.edit_move_action)
+        edit_menu.addAction(self.edit_participants_action)
+        
         # ----- View Menu -----
         view_menu = menu_bar.addMenu("Προβολή")
         view_menu.addAction(self.toggle_lines_action)
         view_menu.addAction(self.fullscreen_action)
-
-
-        # ----- Mode Menu -----
-        mode_menu = menu_bar.addMenu("Λειτουργία")
-        mode_menu.addAction(self.camera_mode_action)
-        mode_menu.addAction(self.edit_mode_action)
-
-        
+        view_menu.addSeparator()
+        view_menu.addAction(self.camera_view_action)
+        view_menu.addAction(self.edit_view_action)
+        view_menu.addSeparator()
 
         # ----- Help Menu -----
         help_menu = menu_bar.addMenu("Βοήθεια")
         help_menu.addAction(self.help_action)
         help_menu.addAction(self.about_action)
-
-    def open_file(self):
+    
+    #### Gui Actions ####
+    def action_open_file(self):
         fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
         if fname:
             print(f"Άνοιξες: {fname}")
-            # TODO άνοιγμα βίντεο
+            # TODO άνοιγμα βίντεο/εικόνας
 
-    def toggle_lines(self, checked):
-        self.show_lines = checked
-    def toggle_fullscreen(self):
+    def action_toggle_lines(self):
+        self.settings['visible_connections'] = not self.settings['visible_connections']
+    
+    def action_toggle_fullscreen(self):
         print('full')
         if self.isFullScreen():
             self.menuBar().show()
@@ -244,15 +264,27 @@ class MainWindow(QMainWindow):
             self.toolbar.hide()
             self.setWindowFlags(Qt.WindowType.Window)
             self.showNormal()
-    def show_about(self):
-        QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
-    def show_help(self):
-        QMessageBox.information(self, "Help", "βοήθεια εφαρμογής")
     
+    def action_edit_mode(self,mode):
+        print('action_edit_mode:',mode)
+        self.settings['edit_mode']=mode
+        for key, action in self.edit_actions.items():
+            print(key)
+            action.setChecked(key == mode)
+        if mode=='move':
+            self.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
+            #self.mainwindow.name_button.setIcon(QIcon("icons/user-check.svg"))
+   
+        elif mode=='participant':
+            self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+            #for canvas in self.canvases:
+            
+            #self.mainwindow.name_button.setIcon(QIcon("icons/user.svg"))
+            #
     
-    def set_mode(self, mode):
-        self.mode = mode
-        for key, action in self.mode_actions.items():
+    def action_set_view(self, mode):
+        self.settings['working_view'] = mode
+        for key, action in self.view_actions.items():
             action.setChecked(key == mode)
         if mode == "edit":
             self.stack_widget.setCurrentIndex(1)  # shows canvas
@@ -260,10 +292,8 @@ class MainWindow(QMainWindow):
             self.stack_widget.setCurrentIndex(0)  # shows video
         self.update()
     
-    
-    
-    def toggle_show_image(self):
-        self.show_image = not self.show_image
+    def action_toggle_show_image(self):
+        self.settings['visible_image'] = not self.settings['visible_image']
         if self.show_image:
             self.video_button.setToolTip("Απόκρυψη εικόνας")
             self.video_button.setText("Απόκρυψη εικόνας")
@@ -272,10 +302,13 @@ class MainWindow(QMainWindow):
             self.video_button.setToolTip("Εμφάνιση εικόνας")
             self.video_button.setText("Εμφάνιση εικόνας")
             self.video_button.setIcon(QIcon("icons/video.svg"))
-
-
     
-       
+    def show_about(self):
+        QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
+    
+    def show_help(self):
+        QMessageBox.information(self, "Help", "βοήθεια εφαρμογής")
+      
     def detect_and_display(self):
         ret, initial_frame = self.cap.read()
         if not ret:
@@ -306,7 +339,7 @@ class MainWindow(QMainWindow):
         painter = QPainter()
         painter.begin(q_image)
 
-        if not self.show_image:
+        if not self.settings['visible_image']:
             painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
 
         pen = QPen(Qt.GlobalColor.green, 2)
@@ -353,7 +386,7 @@ class MainWindow(QMainWindow):
                 self.canvases[0].particp_dict[track_id].w = w
                 self.canvases[0].particp_dict[track_id].h = h
 
-            if self.show_image:
+            if self.settings['visible_image']:
                 # Fill if needed
                 if track_id in self.canvases[0].particp_dict:
                     pp = self.canvases[0].particp_dict[track_id]
@@ -389,7 +422,7 @@ class MainWindow(QMainWindow):
             painter.setPen(QPen(Qt.GlobalColor.green, 2))
 
         # Draw lines (outside the tracking loop is better...)
-        if self.show_lines:
+        if self.settings['visible_connections']:
             for pp in itertools.combinations(particp_dict.values(), 2):
                 p1 = QPoint(int(pp[0].x), int(pp[0].y))
                 p2 = QPoint(int(pp[1].x), int(pp[1].y))
