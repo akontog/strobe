@@ -16,6 +16,12 @@ class Participant (Point):
         super().__init__(id, name, x, y)
         self.w = w
         self.h = h
+    def is_in(self, pos):
+        print("is in:", pos, self.x, self.y, self.w, self.h)
+        is_in_X_axis = pos.x() > self.x - self.w /2 and pos.x() < self.x + self.w / 2
+        is_in_Y_axis = pos.y() > self.y - self.h / 2 and pos.y() < self.y + self.h / 2
+        print(is_in_X_axis and is_in_Y_axis)
+        return is_in_X_axis and is_in_Y_axis
     
 class Triangle(Shape):
     def __init__(self, p1, p2, p3):

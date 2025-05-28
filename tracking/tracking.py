@@ -313,10 +313,10 @@ class MainWindow(QMainWindow):
         painter.setPen(pen)
 
         confirmed_ids = [t.track_id for t in tracked_objects if t.is_confirmed()]
-        for track_id in list(particp_dict.keys()):
+        for track_id in list(self.canvases[0].particp_dict.keys()):
             # Delete old ids
             if track_id not in confirmed_ids:
-                del particp_dict[track_id]
+                del self.canvases[0].particp_dict[track_id]
                 # del self.history_dict[track_id]
 
         for track in tracked_objects: # Fix according to the above...
@@ -343,20 +343,20 @@ class MainWindow(QMainWindow):
             # xx, yy = center[0], center[1]
 
 
-            if track_id not in particp_dict:
+            if track_id not in self.canvases[0].particp_dict:
                 participant = Participant(xx, yy, track_id, track_id,  w, h)
-                particp_dict[track_id] = participant
+                self.canvases[0].particp_dict[track_id] = participant
                 
             else :
-                particp_dict[track_id].x = xx
-                particp_dict[track_id].y = yy
-                particp_dict[track_id].w = w
-                particp_dict[track_id].h = h
+                self.canvases[0].particp_dict[track_id].x = xx
+                self.canvases[0].particp_dict[track_id].y = yy
+                self.canvases[0].particp_dict[track_id].w = w
+                self.canvases[0].particp_dict[track_id].h = h
 
             if self.show_image:
                 # Fill if needed
-                if track_id in particp_dict:
-                    pp = particp_dict[track_id]
+                if track_id in self.canvases[0].particp_dict:
+                    pp = self.canvases[0].particp_dict[track_id]
                     if pp.highlighted:
                         color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
                         painter.setBrush(color)
@@ -370,7 +370,7 @@ class MainWindow(QMainWindow):
             painter.setPen(Qt.GlobalColor.blue)
             font = self.font()
             painter.setFont(font)
-            text_id = particp_dict[track_id].name #"ID" + str(track_id)
+            text_id = self.canvases[0].particp_dict[track_id].name #"ID" + str(track_id)
             metrics = QFontMetrics(font)
             id_text_width = metrics.horizontalAdvance(text_id)
             id_text_height = metrics.height()

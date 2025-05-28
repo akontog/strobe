@@ -1,4 +1,3 @@
-
 from PyQt6.QtWidgets import QLabel
 from PyQt6.QtGui import QPainter, QColor, QPen, QCursor,QIcon
 from PyQt6.QtCore import Qt, QPoint, QRect
@@ -20,23 +19,22 @@ class MyWidget(QLabel):
         self.change_name = not self.change_name
         if self.change_name:
             self.mainwindow.name_button.setIcon(QIcon("icons/user-check.svg"))
-            for canvas in self.mainwindow.canvases:
-                canvas.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+            #for canvas in self.mainwindow.canvases:
+            #    canvas.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         else:
             self.mainwindow.name_button.setIcon(QIcon("icons/user.svg"))
-            for canvas in self.mainwindow.canvases:
-                canvas.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
-    def is_in(self, pos, x, y, w, h):
-        return pos.x() > x - w /2 and pos.x() < x + w / 2 and pos.y() > y - h / 2 and pos.y() < y + h / 2
-
+            #for canvas in self.mainwindow.canvases:
+            #    canvas.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
+    
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint()  # Qt6 uses event.position()
-#            print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
+            print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
+            print(f"{self.change_name=}")
    
             if (self.change_name):
                 for part in self.particp_dict.values():
-                    if self.is_in(pos, part.x, part.y, part.w, part.h):
+                    if part.is_in(pos):
                         dialog = TextInputDialog()
                         if dialog.exec():  # .exec() shows the modal dialog
                             part.name = dialog.get_text()
@@ -55,17 +53,20 @@ class CameraWidget(MyWidget):
     #     return super().eventFilter(source, event)
 
     def mouseMoveEvent(self, event):
-        pos = event.position().toPoint()  # Qt6 uses event.position()
+        #pos = event.position().toPoint()  # Qt6 uses event.position()
+        pos = event.pos()
 #        print("move event:" + str(pos.x()), str(pos.y()))
         if (self.change_name):
             for part in self.particp_dict.values():
-                if self.is_in(pos, part.x, part.y, part.w, part.h):
+                if part.is_in(pos):
                     part.highlighted = True
                 else: 
                     part.highlighted = False
         
     def mouseReleaseEvent(self, event):
         pass
+
+
 class CanvasWidget(MyWidget):
     def __init__(self, mainwindow, particp_dict={}):
         super().__init__(mainwindow, particp_dict)
@@ -85,13 +86,12 @@ class CanvasWidget(MyWidget):
 
     def mousePressEvent(self, event):
         pos = event.pos()
+        print('self.change_name:',self.change_name)
         if (self.change_name):
-            print("press")
-            print(self.particp_dict)
             for part in self.particp_dict.values():
                 print(pos,part.x,part.y)
-                if self.is_in(pos, part.x, part.y, part.w, part.h):
-                    print("find one")
+                if part.is_in(pos):
+                    
                     dialog = TextInputDialog()
                     if dialog.exec():  # .exec() shows the modal dialog
                         part.name = dialog.get_text()
@@ -116,7 +116,7 @@ class CanvasWidget(MyWidget):
         if (self.change_name):
             #print("change name move")
             for part in self.particp_dict.values():
-                if self.is_in(pos, part.x, part.y, part.w, part.h):
+                if part.is_in(pos):
                     part.highlighted = True
                 else: 
                     part.highlighted = False
