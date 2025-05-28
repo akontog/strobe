@@ -14,7 +14,7 @@ from PyQt6.QtGui import QAction,QIcon,QCursor
 from PyQt6.QtWidgets import ( QApplication, QMainWindow, QWidget,
     QVBoxLayout, QFileDialog, QToolBar,QStackedWidget, QMessageBox)
 from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QFontMetrics, QColor
-from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint
+from PyQt6.QtCore import QTimer, Qt, QEvent, QPoint,QTranslator, QCoreApplication
 
 # from qasync import QEventLoop, asyncSlot
 # object detection
@@ -42,19 +42,26 @@ class NetUpdateEvent(QEvent):
 
 # Main GUI Class
 class MainWindow(QMainWindow):
-    def __init__(self, working='edit',edit='move'):
+    def __init__(self, working='edit',edit='move',language='el'):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle('strobe')
        
         self.canvas_width = 640
         self.canvas_height = 480
-        
+        self.translator = QTranslator()
+        if language=='el':
+            self.translator.load("translations/el.qm")
+        else:
+            self.translator.load("translations/en.qm")
+        QCoreApplication.installTranslator(self.translator)
+
         self.settings = {
             'working_view': working, # Working view 'camera', 'edit'
             'edit_mode': edit, # Edit mode 'move', 'participant'
             'visible_image': True, # TODO (να δω τι θα το κάνω)
             'visible_connections': True, # Visible, non visible connections
+            'language': language, # 'el', 'en'
         }
         # Load YOLO model
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
@@ -91,6 +98,7 @@ class MainWindow(QMainWindow):
         self.timer = QTimer()
         self.timer.timeout.connect(self.detect_and_display)
         self.timer.start(40)
+
     #### Gui ####
     def setup_ui(self):
         # Video display label and edit label
@@ -116,27 +124,27 @@ class MainWindow(QMainWindow):
         self.init_actions()
         self.init_tool_bar()
         self.init_menu_bar()
-    
+        
     # init actions and shortcuts
     def init_actions(self):
         # ----- File Menu Actions -----
-        self.open_action = QAction("Open", self)
+        self.open_action = QAction(self.tr("Open"), self)
         self.open_action.setShortcut("Ctrl+O")
         self.open_action.triggered.connect(self.action_open_file)
         self.addAction(self.open_action)
 
-        self.exit_action = QAction("Exit", self)
+        self.exit_action = QAction(self.tr("Exit"), self)
         self.exit_action.setShortcut("Ctrl+X")
         self.exit_action.triggered.connect(self.close)
         self.addAction(self.exit_action)
         
          # ----- Edit Menu Actions -----
-        self.edit_move_action = QAction("Move", self, checkable=True)
+        self.edit_move_action = QAction(self.tr("Move"), self, checkable=True)
         self.edit_move_action.setShortcut("Ctrl+M")
         self.edit_move_action.triggered.connect(lambda: self.action_edit_mode('move'))
         self.addAction(self.edit_move_action)
         
-        self.edit_participants_action = QAction("Edit Participant", self, checkable=True)
+        self.edit_participants_action = QAction(self.tr("Edit Participant"), self, checkable=True)
         self.edit_participants_action.setShortcut("Ctrl+P")
         self.edit_participants_action.triggered.connect(lambda: self.action_edit_mode('participant'))
         self.addAction(self.edit_participants_action)
@@ -147,22 +155,22 @@ class MainWindow(QMainWindow):
         self.edit_actions = {'move': self.edit_move_action, 'participant': self.edit_participants_action}
 
         # ----- View Menu Actions-----
-        self.toggle_lines_action = QAction("Toggle Lines", self, checkable=True)
+        self.toggle_lines_action = QAction(self.tr("Connections"), self, checkable=True)
         self.toggle_lines_action.setShortcut("Ctrl+L")
         self.toggle_lines_action.setChecked(True)
         self.toggle_lines_action.triggered.connect(self.action_toggle_lines)
         self.addAction(self.toggle_lines_action)
         
 
-        self.fullscreen_action = QAction("Toggle Fullscreen", self)
+        self.fullscreen_action = QAction(self.tr("Full Screen"), self)
         self.fullscreen_action.setShortcut("F11")
         self.fullscreen_action.triggered.connect(self.action_toggle_fullscreen)
         self.addAction(self.fullscreen_action)
 
-        self.camera_view_action = QAction("Camera Window", self, checkable=True)
+        self.camera_view_action = QAction(self.tr("Camera Window"), self, checkable=True)
         self.camera_view_action.setShortcut("Ctrl+C")
         self.camera_view_action.triggered.connect(lambda: self.action_set_view('camera'))
-        self.edit_view_action = QAction("Edit Window", self, checkable=True)
+        self.edit_view_action = QAction(self.tr("Edit Window"), self, checkable=True)
         self.edit_view_action.triggered.connect(lambda: self.action_set_view('edit'))
         self.edit_view_action.setShortcut("Ctrl+E")
         if self.settings['working_view']=='camera':
@@ -174,15 +182,25 @@ class MainWindow(QMainWindow):
         
 
         # ----- Help Menu Actions -----
-        self.help_action = QAction("Βοήθεια", self)
+        self.help_action = QAction(self.tr("Help"), self)
         self.help_action.setShortcut("F1")
         self.help_action.triggered.connect(self.show_help)
 
-        self.about_action = QAction("About", self)
+        
+
+        self.el_action = QAction("Ελληνικά", self)
+        self.en_action = QAction("English", self)
+
+        self.el_action.triggered.connect(lambda: self.action_change_language("el"))
+        self.en_action.triggered.connect(lambda: self.action_change_language("en"))
+        
+
+
+        self.about_action = QAction(self.tr("About"), self)
         self.about_action.triggered.connect(self.show_about)
     # Toolbar
     def init_tool_bar(self):
-        self.toolbar = QToolBar("Main toolbar")
+        self.toolbar = QToolBar(self.tr("Βασική Γραμμή Εργαλείων"))
         self.toolbar.setStyleSheet("""
                 QToolBar {
                     background-color: #f0f0f0;      /* Χρώμα φόντου */
@@ -199,10 +217,10 @@ class MainWindow(QMainWindow):
                 }
             """)
         if self.settings['visible_image']:
-            self.video_button = QAction(QIcon("icons/video-off.svg"),"Απόκρυψη εικόνας", self)
+            self.video_button = QAction(QIcon("icons/video-off.svg"),self.tr("Απόκρυψη εικόνας"), self)
             self.video_button.setToolTip("Απόκρυψη εικόνας")
         else:
-            self.video_button = QAction(QIcon("icons/video.svg"),"Εμφάνιση εικόνας", self)
+            self.video_button = QAction(QIcon("icons/video.svg"),self.tr("Εμφάνιση εικόνας"), self)
             self.video_button.setToolTip("Εμφάνιση εικόνας")
         self.video_button.triggered.connect(self.action_toggle_show_image)
         self.toolbar.addAction(self.video_button)
@@ -218,30 +236,45 @@ class MainWindow(QMainWindow):
         menu_bar = self.menuBar()
 
         # ----- File Menu -----
-        file_menu = menu_bar.addMenu("Αρχείο")
-        file_menu.addAction(self.open_action)
-        file_menu.addSeparator()
-        file_menu.addAction(self.exit_action)
+        self.file_menu = menu_bar.addMenu(self.tr("File"))
+        self.file_menu.addAction(self.open_action)
+        self.file_menu.addSeparator()
+        self.file_menu.addAction(self.exit_action)
         
         # ----- Edit Menu -----
-        edit_menu = menu_bar.addMenu("Επεξεργασία")
-        edit_menu.addAction(self.edit_move_action)
-        edit_menu.addAction(self.edit_participants_action)
+        self.edit_menu = menu_bar.addMenu(self.tr("Edit"))
+        self.edit_menu.addAction(self.edit_move_action)
+        self.edit_menu.addAction(self.edit_participants_action)
         
         # ----- View Menu -----
-        view_menu = menu_bar.addMenu("Προβολή")
-        view_menu.addAction(self.toggle_lines_action)
-        view_menu.addAction(self.fullscreen_action)
-        view_menu.addSeparator()
-        view_menu.addAction(self.camera_view_action)
-        view_menu.addAction(self.edit_view_action)
-        view_menu.addSeparator()
+        self.view_menu = menu_bar.addMenu(self.tr("View"))
+        self.view_menu.addAction(self.toggle_lines_action)
+        self.view_menu.addAction(self.fullscreen_action)
+        self.view_menu.addSeparator()
+        self.view_menu.addAction(self.camera_view_action)
+        self.view_menu.addAction(self.edit_view_action)
+        self.view_menu.addSeparator()
 
         # ----- Help Menu -----
-        help_menu = menu_bar.addMenu("Βοήθεια")
-        help_menu.addAction(self.help_action)
-        help_menu.addAction(self.about_action)
-    
+        self.help_menu = menu_bar.addMenu(self.tr("Help"))
+        self.help_menu.addAction(self.el_action)
+        self.help_menu.addAction(self.en_action)
+        self.help_menu.addAction(self.help_action)
+        self.help_menu.addAction(self.about_action)
+    def update_language(self):
+        self.file_menu.setTitle(self.tr("File"))
+        self.open_action.setText(self.tr("Open"))
+        self.exit_action.setText(self.tr("Exit"))
+        self.edit_menu.setTitle(self.tr("Edit"))
+        self.edit_move_action.setText(self.tr("Move"))
+        self.edit_participants_action.setText(self.tr("Edit Participant"))
+        self.view_menu.setTitle(self.tr("View"))
+        self.toggle_lines_action.setText(self.tr("Connections"))
+        self.fullscreen_action.setText(self.tr("Fullscreen"))
+        self.camera_view_action.setText(self.tr("Camera Window"))
+        self.edit_view_action.setText(self.tr("Edit Window"))
+        self.help_menu.setTitle(self.tr("Help"))
+        self.help_action.setText(self.tr("Help"))
     #### Gui Actions ####
     def action_open_file(self):
         fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
@@ -294,7 +327,7 @@ class MainWindow(QMainWindow):
     
     def action_toggle_show_image(self):
         self.settings['visible_image'] = not self.settings['visible_image']
-        if self.show_image:
+        if self.settings['visible_image']:
             self.video_button.setToolTip("Απόκρυψη εικόνας")
             self.video_button.setText("Απόκρυψη εικόνας")
             self.video_button.setIcon(QIcon("icons/video-off.svg"))
@@ -303,6 +336,15 @@ class MainWindow(QMainWindow):
             self.video_button.setText("Εμφάνιση εικόνας")
             self.video_button.setIcon(QIcon("icons/video.svg"))
     
+    
+    def action_change_language(self, lang_code):
+        if lang_code == "el":
+            self.translator.load("translations/el.qm")
+        elif lang_code == "en":
+            self.translator.load("translations/en.qm")
+
+        QCoreApplication.installTranslator(self.translator)
+        self.update_language()
     def show_about(self):
         QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
     
