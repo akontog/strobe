@@ -1,9 +1,9 @@
 {
   "points": {
-    "p1": [320, 0],
-    "p2": [320, 480]
+    "p1": {"x":300, "y":0, "color": "red", "width": 3},
+    "p2": {"x":300, "y":480, "color": "red", "width": 3}
   },
   "shapes": [
-    { "type": "line", "points": ["p1", "p2"] }
+    { "type": "line", "points": ["p1", "p2"], "color": "blue", "width": 3 }
   ]
 }

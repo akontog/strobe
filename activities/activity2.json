@@ -1,0 +1,10 @@
+{
+  "points": {
+    "p1": { "x": 500, "y": 200, "color": "blue", "width": 3 },
+    "p2": { "x": 500, "y": 300, "color": "blue", "width": 3 },
+    "p3": { "x": 400, "y": 300, "color": "blue", "width": 3 }
+  },
+  "shapes": [
+    { "type": "polygon", "points": ["p1", "p2", "p3"], "color": "blue", "width": 3 }
+  ]
+}
