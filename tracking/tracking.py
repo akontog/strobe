@@ -49,7 +49,7 @@ class MainWindow(QMainWindow):
         self.setMouseTracking(True)
         self.setWindowTitle('strobe')
         self.activity = None
-        self.canvas_width = 640
+        self.canvas_width = 600
         self.canvas_height = 480
         self.translator = QTranslator()
         if language=='el':
@@ -262,7 +262,7 @@ class MainWindow(QMainWindow):
         #self.toolbar.addAction(self.name_button)
 
         #view_menu.addAction(self.fullscreen_action)
-        self.addToolBar(self.toolbar)
+        #self.addToolBar(self.toolbar)
     # Main menu bar
     def init_menu_bar(self):
         menu_bar = self.menuBar()
@@ -297,8 +297,8 @@ class MainWindow(QMainWindow):
         self.help_menu.addAction(self.about_action)
     def update_language(self):
         self.file_menu.setTitle(self.tr("File"))
-        self.open_file_menu.setTitle(self.tr("File"))
-        self.open_activity_action.setText(self.tr("Open"))
+        self.open_file_menu.setTitle(self.tr("Open"))
+        self.open_activity_action.setText(self.tr("Open Activity"))
         self.exit_action.setText(self.tr("Exit"))
         self.edit_menu.setTitle(self.tr("Edit"))
         self.edit_move_action.setText(self.tr("Move"))
@@ -322,30 +322,46 @@ class MainWindow(QMainWindow):
             with open(file_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
 
-                # Δημιουργία των μοναδικών σημείων
+                # Δημιουργία σημείων
                 points = {}
-                for pid, coords in data["points"].items():
-                    points[pid] = Point(*coords)
+                for pid, pinfo in data["points"].items():
+                    points[pid] = Point(
+                        x=pinfo["x"],
+                        y=pinfo["y"],
+                        id=pid,
+                        color=pinfo.get("color", "black"),
+                        width=pinfo.get("width", 2)
+                    )
 
+                # Δημιουργία σχημάτων
                 shapes = []
                 for item in data["shapes"]:
                     if item["type"] == "point":
                         shapes.append(points[item["ref"]])
+
                     elif item["type"] == "line":
                         p1, p2 = [points[pid] for pid in item["points"]]
-                        shapes.append(Line(p1, p2))
+                        shapes.append(Line(
+                            p1, p2,
+                            color=item.get("color", "black"),
+                            width=item.get("width", 2)
+                        ))
+
                     elif item["type"] == "polygon":
                         poly_points = [points[pid] for pid in item["points"]]
-                        shapes.append(Polygon(poly_points))
+                        shapes.append(Polygon(
+                            poly_points,
+                            color=item.get("color", "black"),
+                            width=item.get("width", 2)
+                        ))
+                #print(len(points),len(shapes))
                 self.activity = Activity(shapes)
-                #return shapes, points
 
     def action_toggle_lines(self):
         self.settings['visible_connections'] = not self.settings['visible_connections']
     def action_toggle_rects(self):
         self.settings['visible_rects'] = not self.settings['visible_rects']
     def action_toggle_fullscreen(self):
-        print('full')
         if self.isFullScreen():
             self.menuBar().show()
             self.tool_bar.show()
@@ -358,21 +374,14 @@ class MainWindow(QMainWindow):
             self.showNormal()
     
     def action_edit_mode(self,mode):
-        print('action_edit_mode:',mode)
         self.settings['edit_mode']=mode
         for key, action in self.edit_actions.items():
-            print(key)
             action.setChecked(key == mode)
         if mode=='move':
             self.setCursor(QCursor(Qt.CursorShape.ArrowCursor ))
-            #self.mainwindow.name_button.setIcon(QIcon("icons/user-check.svg"))
-   
         elif mode=='participant':
             self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-            #for canvas in self.canvases:
-            
-            #self.mainwindow.name_button.setIcon(QIcon("icons/user.svg"))
-            #
+
     
     def action_set_view(self, mode):
         self.settings['working_view'] = mode
@@ -442,10 +451,9 @@ class MainWindow(QMainWindow):
         height, width, channel = frame_rgb.shape
         bytes_per_line = channel * width
         q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
-        
         self.painter = QPainter()
         self.painter.begin(q_image)
-
+        
         if not self.settings['visible_image']:
             self.painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
 
@@ -530,7 +538,6 @@ class MainWindow(QMainWindow):
 
         # Draw lines (outside the tracking loop is better...)
         if self.settings['visible_connections']:
-            #print("in visible_connections:"len)
             for pp in itertools.combinations(self.canvases[0].particp_dict.values(), 2):
                 p1 = QPoint(int(pp[0].x), int(pp[0].y))
                 p2 = QPoint(int(pp[1].x), int(pp[1].y))
@@ -542,8 +549,7 @@ class MainWindow(QMainWindow):
         # Convert QImage to QPixmap and display
         pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)
         self.canvases[0].setPixmap(pixmap)
-
-        logging.info(json.dumps(list(particp_dict.values()), cls=CustomEncoder, indent=4))
+        logging.info(json.dumps(list(self.canvases[0].particp_dict.values()), cls=CustomEncoder, indent=4))
 
     async def connect(self, name):
         self.client_name = name
