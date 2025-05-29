@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QLabel
-from PyQt6.QtGui import QPainter, QColor, QPen, QCursor,QIcon
+from PyQt6.QtGui import QPainter, QColor, QPen
 from PyQt6.QtCore import Qt, QPoint, QRect
 
 from info import Participant
@@ -19,8 +19,7 @@ class MyWidget(QLabel):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint()  # Qt6 uses event.position()
             print(f"Mouse pressed at: {pos.x()}, {pos.y()}")
-            print(f"{self.mainwindow.settings['edit_mode']=}")
-   
+
             if (self.mainwindow.settings['edit_mode']=='participant'):
                 for part in list(self.particp_dict.values()):
                     if part.is_in(pos):
@@ -74,10 +73,10 @@ class CanvasWidget(MyWidget):
 
     def mousePressEvent(self, event):
         pos = event.pos()
-        print('self.mainwindow.edit_mode:',self.mainwindow.settings['edit_mode'])
+        #print('self.mainwindow.edit_mode:',self.mainwindow.settings['edit_mode'])
         if (self.mainwindow.settings['edit_mode']=='participant'):
             for part in list(self.particp_dict.values()):
-                print(pos,part.x,part.y)
+                #print(pos,part.x,part.y)
                 if part.is_in(pos):
                     
                     dialog = TextInputDialog()

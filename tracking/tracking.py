@@ -46,6 +46,7 @@ class MainWindow(QMainWindow):
     def __init__(self, working_view='camera',edit_mode='move',
                  language='el',visible_connections=True,visible_image=True,visible_rects=False):
         super().__init__()
+        
         self.setMouseTracking(True)
         self.setWindowTitle('strobe')
         self.activity = None
@@ -508,7 +509,6 @@ class MainWindow(QMainWindow):
                     if pp.highlighted:
                         color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
                         self.painter.setBrush(color)
-
                 # Draw  rectangle
                 self.painter.drawRect(x, y, w, h)
                 self.painter.setBrush(Qt.BrushStyle.NoBrush)

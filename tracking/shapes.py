@@ -1,29 +1,37 @@
 from PyQt6.QtGui import QPainter
-from PyQt6.QtCore import Qt, QPoint
-from PyQt6.QtGui import QPen
+from PyQt6.QtCore import QPoint
+from PyQt6.QtGui import QPen, QColor
 class Shape:
-    pass
+    def __init__(self, color="black", width=2):
+        self.color = color
+        self.width = width
 class Point(Shape):
-    def __init__(self, x, y):
+    def __init__(self, x, y,id=None,color="black", width=4):
+        super().__init__(color, width)
+        self.id = id
         self.x = x
         self.y = y
+    
 class Line(Shape):
-    def __init__(self, p1, p2):
-        self.points =[p1,p2]
+    def __init__(self, p1, p2, color="black", width=2):
+        super().__init__(color, width)
+        self.points = [p1, p2]
 class Polygon(Shape):
-    def __init__(self, points):
+    def __init__(self, points, color="black", width=2):
+        super().__init__(color, width)
         self.points = points
 class Activity:
     def __init__(self, shapes):
         self.shapes = shapes
-    def draw_shapes(self,painter: QPainter):
-        pen = QPen(Qt.GlobalColor.black)
-        pen.setWidth(2)
-        painter.setPen(pen)
-
+    def draw_shapes(self, painter: QPainter):
         for shape in self.shapes:
+            pen = QPen()
+            pen.setColor(QColor(shape.color))
+            pen.setWidth(shape.width)
+            painter.setPen(pen)
+
             if isinstance(shape, Point):
-                painter.drawEllipse(QPoint(shape.x, shape.y), 4, 4)
+                painter.drawEllipse(QPoint(shape.x, shape.y), shape.width, shape.width)
 
             elif isinstance(shape, Line):
                 p1, p2 = shape.points
