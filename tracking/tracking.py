@@ -297,7 +297,8 @@ class MainWindow(QMainWindow):
         self.help_menu.addAction(self.about_action)
     def update_language(self):
         self.file_menu.setTitle(self.tr("File"))
-        self.open_action.setText(self.tr("Open"))
+        self.open_file_menu.setTitle(self.tr("File"))
+        self.open_activity_action.setText(self.tr("Open"))
         self.exit_action.setText(self.tr("Exit"))
         self.edit_menu.setTitle(self.tr("Edit"))
         self.edit_move_action.setText(self.tr("Move"))
