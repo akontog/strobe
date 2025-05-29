@@ -1,9 +1,9 @@
 import json
 
-class Shape:
+class ParticipantShape:
     pass
 
-class Point:
+class ParticipantPoint:
     def __init__(self, id, name, x, y):
         self.id = id
         self.name = name
@@ -11,7 +11,7 @@ class Point:
         self.y = y
         self.highlighted = False
 
-class Participant (Point):
+class Participant (ParticipantPoint):
     def __init__(self, x, y, id=-1, name='unnamed', w=40, h=40):
         super().__init__(id, name, x, y)
         self.w = w
@@ -23,13 +23,13 @@ class Participant (Point):
         print(is_in_X_axis and is_in_Y_axis)
         return is_in_X_axis and is_in_Y_axis
     
-class Triangle(Shape):
+class Triangle(ParticipantShape):
     def __init__(self, p1, p2, p3):
         self.p1 = p1
         self.p2 = p2
         self.p3 = p3
 
-class Line(Shape):
+class Line(ParticipantShape):
     def __init__(self, a, b):
         pass
 
@@ -45,7 +45,7 @@ class CustomEncoder(json.JSONEncoder):
                 'w': obj.w,
                 'h': obj.h,
             }
-        elif isinstance(obj, Point):
+        elif isinstance(obj, ParticipantPoint):
             return {
                 'type': obj.__class__.__name__,
                 'id': obj.id,
