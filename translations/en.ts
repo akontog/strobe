@@ -12,6 +12,10 @@
       <translation>Open</translation>
     </message>
     <message>
+      <source>Open Activity</source>
+      <translation>Open Activity</translation>
+    </message>
+    <message>
       <source>Exit</source>
       <translation>Exit</translation>
     </message>

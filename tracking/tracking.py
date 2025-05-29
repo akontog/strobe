@@ -24,6 +24,7 @@ from deep_sort_realtime.deepsort_tracker import DeepSort
 
 from namedialog import TextInputDialog
 from info import Participant, CustomEncoder
+from shapes import Point,Line,Polygon,Activity
 from centerkalman import CenterKalman
 from canvas import CanvasWidget, CameraWidget
 
@@ -47,7 +48,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle('strobe')
-       
+        self.activity = None
         self.canvas_width = 640
         self.canvas_height = 480
         self.translator = QTranslator()
@@ -131,10 +132,10 @@ class MainWindow(QMainWindow):
     def init_actions(self):
         
         # ----- File Menu Actions -----
-        self.open_action = QAction(self.tr("Open"), self)
-        self.open_action.setShortcut("Ctrl+O")
-        self.open_action.triggered.connect(self.action_open_file)
-        self.addAction(self.open_action)
+        self.open_activity_action = QAction(self.tr("Open Activity"), self)
+        self.open_activity_action.setShortcut("Ctrl+A")
+        self.open_activity_action.triggered.connect(self.action_open_activity)
+        self.addAction(self.open_activity_action)
 
         self.exit_action = QAction(self.tr("Exit"), self)
         self.exit_action.setShortcut("Ctrl+X")
@@ -216,7 +217,7 @@ class MainWindow(QMainWindow):
         self.about_action = QAction(self.tr("About"), self)
         self.about_action.triggered.connect(self.show_about)
         self.shortcut_info = [
-            (self.open_action, "Open"),
+            (self.open_activity_action, "Open Activity"),
             (self.exit_action, "Exit"),
             (self.edit_move_action, "Move"),
             (self.edit_participants_action, "Edit Participant"),
@@ -268,7 +269,8 @@ class MainWindow(QMainWindow):
 
         # ----- File Menu -----
         self.file_menu = menu_bar.addMenu(self.tr("File"))
-        self.file_menu.addAction(self.open_action)
+        self.open_file_menu = self.file_menu.addMenu(self.tr("Open"))
+        self.open_file_menu.addAction(self.open_activity_action)
         self.file_menu.addSeparator()
         self.file_menu.addAction(self.exit_action)
         
@@ -313,11 +315,29 @@ class MainWindow(QMainWindow):
         else:
             self.video_button.setToolTip(self.tr("Show Image"))
     #### Gui Actions ####
-    def action_open_file(self):
-        fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
-        if fname:
-            print(f"Άνοιξες: {fname}")
-            # TODO άνοιγμα βίντεο/εικόνας
+    def action_open_activity(self):
+        file_path, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Activity Files (*.json)")
+        if file_path:
+            with open(file_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+                # Δημιουργία των μοναδικών σημείων
+                points = {}
+                for pid, coords in data["points"].items():
+                    points[pid] = Point(*coords)
+
+                shapes = []
+                for item in data["shapes"]:
+                    if item["type"] == "point":
+                        shapes.append(points[item["ref"]])
+                    elif item["type"] == "line":
+                        p1, p2 = [points[pid] for pid in item["points"]]
+                        shapes.append(Line(p1, p2))
+                    elif item["type"] == "polygon":
+                        poly_points = [points[pid] for pid in item["points"]]
+                        shapes.append(Polygon(poly_points))
+                self.activity = Activity(shapes)
+                #return shapes, points
 
     def action_toggle_lines(self):
         self.settings['visible_connections'] = not self.settings['visible_connections']
@@ -383,6 +403,8 @@ class MainWindow(QMainWindow):
     def show_about(self):
         QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
     
+    
+
     def show_help(self):
         help_text = "<h3>" + self.tr("Keyboard Shortcuts") + "</h3><ul>"
         for action, desc in self.shortcut_info:
@@ -420,14 +442,14 @@ class MainWindow(QMainWindow):
         bytes_per_line = channel * width
         q_image = QImage(frame_rgb.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
         
-        painter = QPainter()
-        painter.begin(q_image)
+        self.painter = QPainter()
+        self.painter.begin(q_image)
 
         if not self.settings['visible_image']:
-            painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
+            self.painter.fillRect(0, 0, width, height, Qt.GlobalColor.white)
 
         pen = QPen(Qt.GlobalColor.green, 2)
-        painter.setPen(pen)
+        self.painter.setPen(pen)
 
         confirmed_ids = [t.track_id for t in tracked_objects if t.is_confirmed()]
         for track_id in list(self.canvases[0].particp_dict.keys()):
@@ -476,17 +498,17 @@ class MainWindow(QMainWindow):
                     pp = self.canvases[0].particp_dict[track_id]
                     if pp.highlighted:
                         color = QColor(0, 0, 255, 32)  # RGBA: red=0, green=0, blue=255, alpha=128
-                        painter.setBrush(color)
+                        self.painter.setBrush(color)
 
                 # Draw  rectangle
-                painter.drawRect(x, y, w, h)
-                painter.setBrush(Qt.BrushStyle.NoBrush)
+                self.painter.drawRect(x, y, w, h)
+                self.painter.setBrush(Qt.BrushStyle.NoBrush)
                 
 
             # Draw ID text
-            painter.setPen(Qt.GlobalColor.blue)
+            self.painter.setPen(Qt.GlobalColor.blue)
             font = self.font()
-            painter.setFont(font)
+            self.painter.setFont(font)
             text_id = self.canvases[0].particp_dict[track_id].name #"ID" + str(track_id)
             metrics = QFontMetrics(font)
             id_text_width = metrics.horizontalAdvance(text_id)
@@ -495,15 +517,15 @@ class MainWindow(QMainWindow):
             xxx = int(xx)
             yyy = int(yy)
 
-            painter.drawText(xxx -  id_text_width // 2, yyy + id_text_height + 3, text_id)
+            self.painter.drawText(xxx -  id_text_width // 2, yyy + id_text_height + 3, text_id)
       
-            painter.setBrush(Qt.GlobalColor.magenta)
-            painter.drawEllipse(xxx - 5, int(yyy) - 5, 10, 10)
+            self.painter.setBrush(Qt.GlobalColor.magenta)
+            self.painter.drawEllipse(xxx - 5, int(yyy) - 5, 10, 10)
             
-            painter.setBrush(Qt.BrushStyle.NoBrush)
+            self.painter.setBrush(Qt.BrushStyle.NoBrush)
 
             # Reset pen for rectangles
-            painter.setPen(QPen(Qt.GlobalColor.green, 2))
+            self.painter.setPen(QPen(Qt.GlobalColor.green, 2))
 
         # Draw lines (outside the tracking loop is better...)
         if self.settings['visible_connections']:
@@ -511,9 +533,10 @@ class MainWindow(QMainWindow):
             for pp in itertools.combinations(self.canvases[0].particp_dict.values(), 2):
                 p1 = QPoint(int(pp[0].x), int(pp[0].y))
                 p2 = QPoint(int(pp[1].x), int(pp[1].y))
-                painter.drawLine(p1,p2)
-
-        painter.end()
+                self.painter.drawLine(p1,p2)
+        if self.activity!=None:
+            self.activity.draw_shapes(self.painter)
+        self.painter.end()
 
         # Convert QImage to QPixmap and display
         pixmap = QPixmap.fromImage(q_image).scaled(self.canvas_width, self.canvas_height, Qt.AspectRatioMode.KeepAspectRatio)

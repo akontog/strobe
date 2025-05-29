@@ -12,6 +12,10 @@
       <translation>Άνοιγμα</translation>
     </message>
     <message>
+      <source>Open Activity</source>
+      <translation>Άνοιγμα Δραστηριότητας</translation>
+    </message>
+    <message>
       <source>Exit</source>
       <translation>Έξοδος</translation>
     </message>
