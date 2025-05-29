@@ -43,6 +43,10 @@
       <source>Show Image</source>
       <translation>Show Image</translation>
     </message>
+    <message>
+      <source>Hide Image</source>
+      <translation>Hide Image</translation>
+    </message>
       <message>
           <source>Camera Window</source>
           <translation>Camera Window</translation>
@@ -58,6 +62,14 @@
     <message>
       <source>Help</source>
       <translation>Help</translation>
+    </message>
+    <message>
+      <source>Participants info</source>
+      <translation>Participants info</translation>
+    </message>
+    <message>
+      <source>Give your name</source>
+      <translation>Give your name</translation>
     </message>
   </context>
 </TS>

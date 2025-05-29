@@ -6,14 +6,14 @@ import sys
 class TextInputDialog(QDialog):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Στοιχεία μαθητή")
+        self.setWindowTitle(self.tr("Participants info"))
         self.setModal(True)  # Makes it modal
         self.setFixedSize(300, 120)
 
         # Layout and widgets
         layout = QVBoxLayout(self)
         self.text_field = QLineEdit(self)
-        self.text_field.setPlaceholderText("Δώσε όνομα:")
+        self.text_field.setPlaceholderText(self.tr("Give your name"))
 
         # Dialog buttons (OK / Cancel)
         self.button_box = QDialogButtonBox(

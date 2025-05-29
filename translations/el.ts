@@ -44,6 +44,10 @@
       <translation>Εμφάνιση Εικόνας</translation>
     </message>
     <message>
+      <source>Hide Image</source>
+      <translation>Απόκρυψη Εικόνας</translation>
+    </message>
+    <message>
       <source>Camera Window</source>
       <translation>Παράθυρο Κάμερας</translation>
     </message>
@@ -58,6 +62,14 @@
     <message>
       <source>Help</source>
       <translation>Βοήθεια</translation>
+    </message>
+    <message>
+      <source>Participants info</source>
+      <translation>Στοιχεία συμμετέχοντα</translation>
+    </message>
+    <message>
+      <source>Give your name</source>
+      <translation>Δώσε το όνομά σου</translation>
     </message>
   </context>
 </TS>

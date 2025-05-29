@@ -43,7 +43,7 @@ class NetUpdateEvent(QEvent):
 # Main GUI Class
 class MainWindow(QMainWindow):
     def __init__(self, working_view='camera',edit_mode='move',
-                 language='el',visible_connections=True,visible_image=True,visible_rects=True):
+                 language='el',visible_connections=True,visible_image=True,visible_rects=False):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle('strobe')
@@ -62,7 +62,7 @@ class MainWindow(QMainWindow):
             'edit_mode': edit_mode, # Edit mode 'move', 'participant'
             'visible_image': True, # True, False
             'visible_connections': visible_connections, # True, False
-            'visible_rects': visible_connections, # True, False
+            'visible_rects': visible_rects, # True, False
             'language': language, # 'el', 'en'
         }
         # Load YOLO model
@@ -246,12 +246,13 @@ class MainWindow(QMainWindow):
                     background-color: #d0d0d0;
                 }
             """)
+        self.video_button = QAction(QIcon("icons/video.svg"),self.tr("Εμφάνιση εικόνας"), self, checkable=True)
         if self.settings['visible_image']:
-            self.video_button = QAction(QIcon("icons/video-off.svg"),self.tr("Απόκρυψη εικόνας"), self)
-            self.video_button.setToolTip("Απόκρυψη εικόνας")
+            self.video_button.setChecked(True)
+            self.video_button.setToolTip(self.tr("Hide Image"))
         else:
-            self.video_button = QAction(QIcon("icons/video.svg"),self.tr("Εμφάνιση εικόνας"), self)
-            self.video_button.setToolTip("Εμφάνιση εικόνας")
+            self.video_button.setChecked(False)
+            self.video_button.setToolTip(self.tr("Show Image"))
         self.video_button.triggered.connect(self.action_toggle_show_image)
         self.toolbar.addAction(self.video_button)
 
@@ -301,12 +302,16 @@ class MainWindow(QMainWindow):
         self.edit_participants_action.setText(self.tr("Edit Participant"))
         self.view_menu.setTitle(self.tr("View"))
         self.toggle_lines_action.setText(self.tr("Connections"))
-        self.toggle_rects_action.setText(self.tr("Rectangles"))
+        self.toggle_rectangles_action.setText(self.tr("Rectangles"))
         self.fullscreen_action.setText(self.tr("Full Screen"))
         self.camera_view_action.setText(self.tr("Camera Window"))
         self.edit_view_action.setText(self.tr("Edit Window"))
         self.help_menu.setTitle(self.tr("Help"))
         self.help_action.setText(self.tr("Help"))
+        if self.settings['visible_image']:
+            self.video_button.setToolTip(self.tr("Hide Image"))
+        else:
+            self.video_button.setToolTip(self.tr("Show Image"))
     #### Gui Actions ####
     def action_open_file(self):
         fname, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Video Files (*.mp4 *.avi)")
@@ -361,15 +366,12 @@ class MainWindow(QMainWindow):
     def action_toggle_show_image(self):
         self.settings['visible_image'] = not self.settings['visible_image']
         if self.settings['visible_image']:
-            self.video_button.setToolTip("Απόκρυψη εικόνας")
-            self.video_button.setText("Απόκρυψη εικόνας")
-            self.video_button.setIcon(QIcon("icons/video-off.svg"))
+            self.video_button.setChecked(True)
+            self.video_button.setToolTip(self.tr("Hide Image"))
         else:
-            self.video_button.setToolTip("Εμφάνιση εικόνας")
-            self.video_button.setText("Εμφάνιση εικόνας")
-            self.video_button.setIcon(QIcon("icons/video.svg"))
-    
-    
+            self.video_button.setChecked(False)
+            self.video_button.setToolTip(self.tr("Show Image"))
+        
     def action_change_language(self, lang_code):
         if lang_code == "el":
             self.translator.load("translations/el.qm")
@@ -462,7 +464,7 @@ class MainWindow(QMainWindow):
                 participant = Participant(xx, yy, track_id, track_id,  w, h)
                 self.canvases[0].particp_dict[track_id] = participant
                 
-            else :
+            else:
                 self.canvases[0].particp_dict[track_id].x = xx
                 self.canvases[0].particp_dict[track_id].y = yy
                 self.canvases[0].particp_dict[track_id].w = w
@@ -505,7 +507,8 @@ class MainWindow(QMainWindow):
 
         # Draw lines (outside the tracking loop is better...)
         if self.settings['visible_connections']:
-            for pp in itertools.combinations(particp_dict.values(), 2):
+            #print("in visible_connections:"len)
+            for pp in itertools.combinations(self.canvases[0].particp_dict.values(), 2):
                 p1 = QPoint(int(pp[0].x), int(pp[0].y))
                 p2 = QPoint(int(pp[1].x), int(pp[1].y))
                 painter.drawLine(p1,p2)
