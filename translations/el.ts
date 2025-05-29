@@ -36,16 +36,24 @@
       <translation>Συνδέσεις</translation>
     </message>
     <message>
-      <source>Full Screen</source>
-      <translation>Πλήρης Οθόνη</translation>
+      <source>Rectangles</source>
+      <translation>Ορθογώνια</translation>
+    </message>
+    <message>
+      <source>Show Image</source>
+      <translation>Εμφάνιση Εικόνας</translation>
     </message>
     <message>
       <source>Camera Window</source>
       <translation>Παράθυρο Κάμερας</translation>
     </message>
-        <message>
+      <message>
       <source>Edit Window</source>
       <translation>Παράθυρο Επεξεργασίας</translation>
+    </message>
+    <message>
+      <source>Full Screen</source>
+      <translation>Πλήρης Οθόνη</translation>
     </message>
     <message>
       <source>Help</source>

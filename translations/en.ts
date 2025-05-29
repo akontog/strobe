@@ -35,9 +35,13 @@
       <source>Connections</source>
       <translation>Connections</translation>
     </message>
+    <message>
+      <source>Rectangles</source>
+      <translation>Rectangles</translation>
+    </message>
       <message>
-          <source>Full Screen</source>
-          <translation>Full Screen</translation>
+      <source>Show Image</source>
+      <translation>Show Image</translation>
     </message>
       <message>
           <source>Camera Window</source>
@@ -46,6 +50,10 @@
           <message>
       <source>Edit Window</source>
       <translation>Edit Window</translation>
+    </message>
+    <message>
+          <source>Full Screen</source>
+          <translation>Full Screen</translation>
     </message>
     <message>
       <source>Help</source>

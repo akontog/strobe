@@ -42,7 +42,8 @@ class NetUpdateEvent(QEvent):
 
 # Main GUI Class
 class MainWindow(QMainWindow):
-    def __init__(self, working='edit',edit='move',language='el'):
+    def __init__(self, working_view='camera',edit_mode='move',
+                 language='el',visible_connections=True,visible_image=True,visible_rects=True):
         super().__init__()
         self.setMouseTracking(True)
         self.setWindowTitle('strobe')
@@ -57,10 +58,11 @@ class MainWindow(QMainWindow):
         QCoreApplication.installTranslator(self.translator)
 
         self.settings = {
-            'working_view': working, # Working view 'camera', 'edit'
-            'edit_mode': edit, # Edit mode 'move', 'participant'
-            'visible_image': True, # TODO (να δω τι θα το κάνω)
-            'visible_connections': True, # Visible, non visible connections
+            'working_view': working_view, # Working view 'camera', 'edit'
+            'edit_mode': edit_mode, # Edit mode 'move', 'participant'
+            'visible_image': True, # True, False
+            'visible_connections': visible_connections, # True, False
+            'visible_rects': visible_connections, # True, False
             'language': language, # 'el', 'en'
         }
         # Load YOLO model
@@ -127,6 +129,7 @@ class MainWindow(QMainWindow):
         
     # init actions and shortcuts
     def init_actions(self):
+        
         # ----- File Menu Actions -----
         self.open_action = QAction(self.tr("Open"), self)
         self.open_action.setShortcut("Ctrl+O")
@@ -143,7 +146,6 @@ class MainWindow(QMainWindow):
         self.edit_move_action.setShortcut("Ctrl+M")
         self.edit_move_action.triggered.connect(lambda: self.action_edit_mode('move'))
         self.addAction(self.edit_move_action)
-        
         self.edit_participants_action = QAction(self.tr("Edit Participant"), self, checkable=True)
         self.edit_participants_action.setShortcut("Ctrl+P")
         self.edit_participants_action.triggered.connect(lambda: self.action_edit_mode('participant'))
@@ -155,17 +157,28 @@ class MainWindow(QMainWindow):
         self.edit_actions = {'move': self.edit_move_action, 'participant': self.edit_participants_action}
 
         # ----- View Menu Actions-----
+        self.toggle_show_image = QAction(self.tr("Show Image"), self, checkable=True)
+        self.toggle_show_image.setShortcut("Ctrl+I")
+        
+        if self.settings['visible_image']:
+            self.toggle_show_image.setChecked(True)
+        self.toggle_show_image.triggered.connect(self.action_toggle_show_image)
+        self.addAction(self.toggle_show_image)
+        
+        
         self.toggle_lines_action = QAction(self.tr("Connections"), self, checkable=True)
         self.toggle_lines_action.setShortcut("Ctrl+L")
-        self.toggle_lines_action.setChecked(True)
+        if self.settings['visible_connections']:
+            self.toggle_lines_action.setChecked(True)
         self.toggle_lines_action.triggered.connect(self.action_toggle_lines)
         self.addAction(self.toggle_lines_action)
         
-
-        self.fullscreen_action = QAction(self.tr("Full Screen"), self)
-        self.fullscreen_action.setShortcut("F11")
-        self.fullscreen_action.triggered.connect(self.action_toggle_fullscreen)
-        self.addAction(self.fullscreen_action)
+        self.toggle_rectangles_action = QAction(self.tr("Rectangles"), self, checkable=True)
+        self.toggle_rectangles_action.setShortcut("Ctrl+R")
+        if self.settings['visible_rects']:
+            self.toggle_rectangles_action.setChecked(True)
+        self.toggle_rectangles_action.triggered.connect(self.action_toggle_rects)
+        self.addAction(self.toggle_rectangles_action)
 
         self.camera_view_action = QAction(self.tr("Camera Window"), self, checkable=True)
         self.camera_view_action.setShortcut("Ctrl+C")
@@ -179,7 +192,11 @@ class MainWindow(QMainWindow):
             self.edit_view_action.setChecked(True)
         self.view_actions = {'camera': self.camera_view_action, 'edit': self.edit_view_action}
         
-        
+        self.fullscreen_action = QAction(self.tr("Full Screen"), self)
+        self.fullscreen_action.setShortcut("F11")
+        self.fullscreen_action.triggered.connect(self.action_toggle_fullscreen)
+        self.addAction(self.fullscreen_action)
+
 
         # ----- Help Menu Actions -----
         self.help_action = QAction(self.tr("Help"), self)
@@ -198,6 +215,19 @@ class MainWindow(QMainWindow):
 
         self.about_action = QAction(self.tr("About"), self)
         self.about_action.triggered.connect(self.show_about)
+        self.shortcut_info = [
+            (self.open_action, "Open"),
+            (self.exit_action, "Exit"),
+            (self.edit_move_action, "Move"),
+            (self.edit_participants_action, "Edit Participant"),
+            (self.toggle_show_image, "Show Image"),
+            (self.toggle_lines_action, "Connections"),
+            (self.toggle_rectangles_action, "Rectangles"),
+            (self.camera_view_action, "Camera Window"),
+            (self.edit_view_action, "Edit Window"),
+            (self.fullscreen_action, "Full Screen"),
+            (self.help_action, "Help"),
+        ]
     # Toolbar
     def init_tool_bar(self):
         self.toolbar = QToolBar(self.tr("Βασική Γραμμή Εργαλείων"))
@@ -249,12 +279,13 @@ class MainWindow(QMainWindow):
         # ----- View Menu -----
         self.view_menu = menu_bar.addMenu(self.tr("View"))
         self.view_menu.addAction(self.toggle_lines_action)
-        self.view_menu.addAction(self.fullscreen_action)
+        self.view_menu.addAction(self.toggle_rectangles_action)
+        self.view_menu.addAction(self.toggle_show_image)
         self.view_menu.addSeparator()
         self.view_menu.addAction(self.camera_view_action)
         self.view_menu.addAction(self.edit_view_action)
         self.view_menu.addSeparator()
-
+        self.view_menu.addAction(self.fullscreen_action)
         # ----- Help Menu -----
         self.help_menu = menu_bar.addMenu(self.tr("Help"))
         self.help_menu.addAction(self.el_action)
@@ -270,7 +301,8 @@ class MainWindow(QMainWindow):
         self.edit_participants_action.setText(self.tr("Edit Participant"))
         self.view_menu.setTitle(self.tr("View"))
         self.toggle_lines_action.setText(self.tr("Connections"))
-        self.fullscreen_action.setText(self.tr("Fullscreen"))
+        self.toggle_rects_action.setText(self.tr("Rectangles"))
+        self.fullscreen_action.setText(self.tr("Full Screen"))
         self.camera_view_action.setText(self.tr("Camera Window"))
         self.edit_view_action.setText(self.tr("Edit Window"))
         self.help_menu.setTitle(self.tr("Help"))
@@ -284,7 +316,8 @@ class MainWindow(QMainWindow):
 
     def action_toggle_lines(self):
         self.settings['visible_connections'] = not self.settings['visible_connections']
-    
+    def action_toggle_rects(self):
+        self.settings['visible_rects'] = not self.settings['visible_rects']
     def action_toggle_fullscreen(self):
         print('full')
         if self.isFullScreen():
@@ -349,7 +382,14 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
     
     def show_help(self):
-        QMessageBox.information(self, "Help", "βοήθεια εφαρμογής")
+        help_text = "<h3>" + self.tr("Keyboard Shortcuts") + "</h3><ul>"
+        for action, desc in self.shortcut_info:
+            shortcut = action.shortcut().toString()
+            if shortcut:
+                help_text += f"<li><b>{self.tr(desc)}:</b> {shortcut}</li>"
+        help_text += "</ul>"
+
+        QMessageBox.information(self, self.tr("Help"), help_text)
       
     def detect_and_display(self):
         ret, initial_frame = self.cap.read()
@@ -428,7 +468,7 @@ class MainWindow(QMainWindow):
                 self.canvases[0].particp_dict[track_id].w = w
                 self.canvases[0].particp_dict[track_id].h = h
 
-            if self.settings['visible_image']:
+            if self.settings['visible_rects']:
                 # Fill if needed
                 if track_id in self.canvases[0].particp_dict:
                     pp = self.canvases[0].particp_dict[track_id]
