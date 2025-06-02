@@ -70,7 +70,7 @@ class MainWindow(QMainWindow):
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
         # Initialize DeepSORT tracker
-        self.tracker = DeepSort(max_iou_distance=0.8, max_age = 10, n_init=5)
+        self.tracker = DeepSort(max_iou_distance=0.8, max_age = 50, n_init=15)
 
         # Second kalman filter
         self.kalman = CenterKalman()
@@ -127,7 +127,7 @@ class MainWindow(QMainWindow):
         self.init_actions()
         self.init_tool_bar()
         self.init_menu_bar()
-        
+        #self.getAct4()
     # init actions and shortcuts
     def init_actions(self):
         
@@ -315,6 +315,45 @@ class MainWindow(QMainWindow):
             self.video_button.setToolTip(self.tr("Hide Image"))
         else:
             self.video_button.setToolTip(self.tr("Show Image"))
+    
+    def getAct4(self):
+        with open('activities/activity2.json', "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+            # Δημιουργία σημείων
+            points = {}
+            for pid, pinfo in data["points"].items():
+                points[pid] = Point(
+                    x=pinfo["x"],
+                    y=pinfo["y"],
+                    id=pid,
+                    color=pinfo.get("color", "black"),
+                    width=pinfo.get("width", 2)
+                )
+            # Δημιουργία σχημάτων
+            shapes = []
+            for item in data["shapes"]:
+                if item["type"] == "point":
+                    shapes.append(points[item["ref"]])
+
+                elif item["type"] == "line":
+                    p1, p2 = [points[pid] for pid in item["points"]]
+                    shapes.append(Line(
+                        p1, p2,
+                        color=item.get("color", "black"),
+                        width=item.get("width", 2)
+                    ))
+
+                elif item["type"] == "polygon":
+                    poly_points = [points[pid] for pid in item["points"]]
+                    shapes.append(Polygon(
+                        poly_points,
+                        color=item.get("color", "black"),
+                        width=item.get("width", 2)
+                    ))
+            #print(len(points),len(shapes))
+            self.activity = Activity(shapes)
+
     #### Gui Actions ####
     def action_open_activity(self):
         file_path, _ = QFileDialog.getOpenFileName(self, 'Open file', '.', "Activity Files (*.json)")
@@ -411,7 +450,7 @@ class MainWindow(QMainWindow):
         QCoreApplication.installTranslator(self.translator)
         self.update_language()
     def show_about(self):
-        QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas © 2025")
+        QMessageBox.information(self, "About", "Αυτή είναι μια εφαρμογή ανίχνευσης συμμετεχόντων.\nandpapas, akontog © 2025")
     
     
 

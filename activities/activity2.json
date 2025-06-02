@@ -1,10 +1,13 @@
 {
   "points": {
-    "p1": { "x": 500, "y": 200, "color": "blue", "width": 3 },
+    "p1": { "x": 380, "y": 140, "color": "blue", "width": 3 },
     "p2": { "x": 500, "y": 300, "color": "blue", "width": 3 },
-    "p3": { "x": 400, "y": 300, "color": "blue", "width": 3 }
+    "p3": { "x": 350, "y": 300, "color": "blue", "width": 3 },
+      "p4": {"x":300, "y":0, "color": "red", "width": 3},
+    "p5": {"x":300, "y":480, "color": "red", "width": 3}
   },
   "shapes": [
-    { "type": "polygon", "points": ["p1", "p2", "p3"], "color": "blue", "width": 3 }
+    { "type": "polygon", "points": ["p1", "p2", "p3"], "color": "blue", "width": 3 },
+    { "type": "line", "points": ["p4", "p5"], "color": "blue", "width": 3 }
   ]
 }
