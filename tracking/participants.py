@@ -8,7 +8,7 @@ class ParticipantShape:
         self.color = color
         self.width = width
 
-# have , name, color and size and can be highlighted
+# have , name, color and size and can be selected (or not)
 class Participant:
     """
     All kind of participants:
@@ -16,7 +16,8 @@ class Participant:
     2. virtual
     3. remote
     Attributes:
-        pos (tuple): (x,y) of participant
+        x (int): (x,y) of participant
+        y (int): (x,y) of participant
         name (str):
         color (str):
         size (int):
@@ -24,14 +25,15 @@ class Participant:
     def __init__(self, x, y, name, color, size=10):
         self.name = name
         self.pos = (x,y)
-        self.highlighted = False
+        self.selected = False
         self.color = color
         self.size = size
     # is pos near (x,y)
     def is_in(self, pos):
         """
         Is pos (mouse pressed) in this participant
-        Attributes:
+        
+        Parameters:
         pos (PyQt6.QtCore.QPoint): position mouse is pressed.
         """
         is_in_X_axis = pos.x() > self.getX() - 20 and pos.x() < self.getX() + 20
@@ -43,11 +45,20 @@ class Participant:
     def getY(self):
         return self.pos[1]
     def draw(self,painter,visible_rects):
+        """
+        Draws participant.
+
+        Parameters:
+        painter (PyQt6.QtGui.QPainter): Used for painting in PyQt
+        visible_rects (bool): if a rectangle round the participant is visible
+
+        """
         if visible_rects:
             color = QColor("yellow")
             color.setAlpha(30)
             painter.setBrush(color)
-            if self.highlighted:
+            # if selected, make it darker and less transparent
+            if self.selected:
                 color = color.darker(120)
                 color.setAlpha(80)
             painter.drawRect(int(self.getX()-self.w/2), int(self.getY()-self.h/2), self.w, self.h)

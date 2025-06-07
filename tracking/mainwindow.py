@@ -31,8 +31,19 @@ class NetUpdateEvent(QEvent):
         super().__init__(QEvent.Type(QEvent.registerEventType()))
         self.text = text
 
-# Main GUI Class
+# 
 class MainWindow(QMainWindow):
+    """
+    Main GUI Class
+
+     Parameters:
+        working_view (str):
+        edit_mode (str):
+        language (str):
+        visible_connections (bool):
+        visible_image (bool):
+        visible_rects (bool):
+    """
     def __init__(self, working_view='camera',edit_mode='move',
                  language='el',visible_connections=True,
                  visible_image=True,visible_rects=True):
@@ -53,7 +64,7 @@ class MainWindow(QMainWindow):
         self.settings = {
             'working_view': working_view, # Working view 'camera', 'edit'
             'edit_mode': edit_mode, # Edit mode 'move', 'participant'
-            'visible_image': True, # True, False
+            'visible_image': visible_image, # True, False
             'visible_connections': visible_connections, # True, False
             'visible_rects': visible_rects, # True, False
             'language': language, # 'el', 'en'
@@ -61,8 +72,11 @@ class MainWindow(QMainWindow):
         
         # Set up UI
         self.setup_ui()
-    #### Gui ####
+
     def setup_ui(self):
+        """
+        Setups Gui
+        """
         # Video display label and edit label
         self.canvases = [CameraWidget(self),CanvasWidget(self)]
         self.stack_widget = QStackedWidget()
@@ -108,9 +122,11 @@ class MainWindow(QMainWindow):
 
         
         self.showMaximized()
-    # init actions and shortcuts
+    
     def init_actions(self):
-        
+        """
+        Init actions and shortcuts
+        """
         # ----- File Menu Actions -----
         self.open_video_action = QAction(self.tr("Video"), self)
         self.exit_action = QAction(self.tr("Exit"), self)
@@ -218,8 +234,11 @@ class MainWindow(QMainWindow):
             (self.fullscreen_action, "Full Screen"),
             (self.help_action, "Help"),
         ]
-    # Toolbar
+    
     def init_tool_bar(self):
+        """
+        Main toolbar of the main window
+        """
         self.toolbar = QToolBar(self.tr("Βασική Γραμμή Εργαλείων"))
         self.toolbar.setStyleSheet("""
                 QToolBar {

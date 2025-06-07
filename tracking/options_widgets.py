@@ -5,6 +5,12 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 
 class ParticipantsWidget(QWidget):
+    """
+    Widget for showing participants info.
+
+    Parameters:
+        mainwindow(MainWindow): the main window of the app
+    """
     def __init__(self,mainwindow):
         super().__init__()
         self.mainwindow = mainwindow
@@ -12,7 +18,7 @@ class ParticipantsWidget(QWidget):
 
         main_layout = QHBoxLayout()  # κύρια διάταξη
 
-        # -------- Αριστερή στήλη (Λίστα και κουμπιά) --------
+        # -------- left column --------
         left_layout = QVBoxLayout()
         self.list_widget = QListWidget()
         left_layout.addWidget(self.list_widget)
@@ -26,7 +32,7 @@ class ParticipantsWidget(QWidget):
 
         main_layout.addLayout(left_layout)
 
-        # -------- Δεξιά στήλη (Στοιχεία) --------
+        # -------- right column --------
         right_layout = QVBoxLayout()
 
         self.combo = QComboBox()
