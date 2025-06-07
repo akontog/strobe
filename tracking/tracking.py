@@ -134,8 +134,8 @@ class Tracking:
         # Draw lines (outside the tracking loop is better...)
         if self.mainwindow.settings['visible_connections']:
             for pp in itertools.combinations(self.particp_dict.values(), 2):
-                p1 = QPoint(int(pp[0].x), int(pp[0].y))
-                p2 = QPoint(int(pp[1].x), int(pp[1].y))
+                p1 = QPoint(int(pp[0].getX()), int(pp[0].getY()))
+                p2 = QPoint(int(pp[1].getX()), int(pp[1].getY()))
                 self.painter.drawLine(p1,p2)
         if self.mainwindow.activity!=None:
             self.mainwindow.activity.draw_shapes(self.painter)
