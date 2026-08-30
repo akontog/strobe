@@ -21,7 +21,7 @@ class Tracking:
         self.model = YOLO("yolo11n.pt")  # Update if "yolo11n.pt" exists
 
         # Initialize DeepSORT tracker
-        self.tracker = DeepSort(max_iou_distance=0.8, max_age = 50, n_init=15)
+        self.tracker = DeepSort(max_iou_distance=0.8, max_age = 25, n_init=15)
 
         # Second kalman filter
         self.kalman = CenterKalman()
